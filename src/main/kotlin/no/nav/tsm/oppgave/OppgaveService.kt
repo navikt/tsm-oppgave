@@ -35,14 +35,9 @@ class OppgaveService(
 
     @WithSpan
     suspend fun getOppgaver(ident: String): Either<OppgaveClientErrors, List<OppgaveResponse>> {
-        // Todo deal with errors?
+        // TODO deal with errors? Gjelder kun for henting av oppgaver som foreløpig ikke er i prod
+        // Map over til OppgaveServiceErrors
         return oppgaveClient.getOppgaver(ident)
-    }
-
-    @WithSpan
-    suspend fun getOppgave(id: UUID): Either<OppgaveServiceErrors, Oppgave> {
-        val oppgave = oppgaveRepository.byId(id) ?: return OppgaveServiceErrors.NotFound.left()
-        return oppgave.right()
     }
 
     @WithSpan
@@ -50,25 +45,12 @@ class OppgaveService(
         if (oppgave.type != TsmOppgaveType.BEHANDLINGSDAGER) {
             return OppgaveServiceErrors.NotSupported.left()
         }
+        // TODO: Karldreas kan vi gjøre inserts bedre? Feilhåndtering, logging etc
         val createdOppgave =
             oppgaveRepository.insert(oppgave) ?: return OppgaveServiceErrors.Error.left()
         createOppgaveRepository.insert(createdOppgave)
         return createdOppgave.right()
     }
-
-    // createOppgave
-
-    /*
-    * kaller oppgaveRepoById
-
-    * */
-
-    // validateOppgave
-    // null sjekk osv... sjekker type osv...
-
-    // updateJournalpost
-
-    //
 
     @WithSpan
     suspend fun createOppgave(id: UUID): Either<OppgaveServiceErrors, Oppgave> {
@@ -89,6 +71,7 @@ class OppgaveService(
                 .getJournalpost(oppgave.sykmeldingId)
                 .fold(
                     ifLeft = { error ->
+                        // TODO: ta stilling til bad request og om vi skal mappe den til en annen error
                         logger.warn("Kunne ikke hente journalpost for oppgave med id $id: $error")
                         return OppgaveServiceErrors.Error.left()
                     },

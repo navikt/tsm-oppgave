@@ -8,7 +8,7 @@ import org.jetbrains.exposed.v1.datetime.datetime
 object OppgaveTable : Table("oppgave") {
     val id = javaUUID("id")
     val created = datetime("created")
-    val oppgave_opprettet = datetime("oppgave_opprettet").nullable() // TODO move?
+    val oppgave_opprettet = datetime("oppgave_opprettet").nullable()
 
     val personident = text("personident").nullable()
     val tildelt_enhetsnr = text("tildelt_enhetsnr").nullable()

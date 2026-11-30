@@ -13,6 +13,7 @@ fun Route.getOppgaveRoutes(oppgaveService: OppgaveService) {
     val log = logger()
 
     get("/api/oppgaver") {
+        // TODO: Return not-implemented? Eventuelt ferdigstille implementasjon i Zara
         log.info("Henter oppgaver")
         val ident =
             call.request.headers["ident"]

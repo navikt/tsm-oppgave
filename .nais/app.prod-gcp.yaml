@@ -1,0 +1,40 @@
+spec:
+  replicas:
+    min: 1
+    max: 2
+    cpuThresholdPercentage: 90
+  resources:
+    limits:
+      memory: 1Gi
+    requests:
+      cpu: 30m
+      memory: 512Mi
+  azure:
+    application:
+      enabled: true
+      tenant: trygdeetaten.no # TODO dobbeltsjekk?
+      claims:
+        groups:
+          # EntraAD: nais-team-tsm (developers - same as Zara uses)
+          - id: '35c70ac7-e8e6-4cec-933b-86106a97c0d4'
+  accessPolicy:
+    outbound:
+      rules:
+        - application: oppgave
+          namespace: oppgavehandtering
+          cluster: prod-fss
+        - application: saf
+          namespace: teamdokumenthandtering
+          cluster: prod-fss
+      external:
+        - host: oppgave.prod-fss-pub.nais.io
+        - host: saf.prod-fss-pub.nais.io
+  env:
+    - name: OPPGAVE_API_URL
+      value: https://oppgave.prod-fss-pub.nais.io
+    - name: OPPGAVE_API_CLUSTER
+      value: prod-fss
+    - name: SAF_API_URL
+      value: https://saf.prod-fss-pub.nais.io/graphql
+    - name: SAF_API_CLUSTER
+      value: prod-fss

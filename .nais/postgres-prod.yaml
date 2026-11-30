@@ -1,0 +1,11 @@
+version: v1
+type: Postgres
+name: tsm-oppgave-postgres
+spec:
+  majorVersion: "18"
+  highAvailability: true
+  # TODO: sjekk riktig resources med Karldreas
+  resources:
+    cpu: 200m
+    diskSize: 5Gi
+    memory: 700Mi

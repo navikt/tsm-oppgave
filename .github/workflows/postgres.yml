@@ -4,11 +4,11 @@ on:
     paths:
       - '.github/workflows/postgres.yml'
       - '.nais/postgres-dev.yaml'
+      - '.nais/postgres-prod.yaml'
 
 permissions:
   contents: read
   id-token: write
-
 
 jobs:
   deploy-postgres-dev:
@@ -21,3 +21,13 @@ jobs:
           team: tsm
           environment: dev-gcp
       - run: nais apply .nais/postgres-dev.yaml
+  deploy-postgres-prod:
+    name: Deploy postgres to prod
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: nais/setup@v1
+        with:
+          team: tsm
+          environment: prod-gcp
+      - run: nais apply .nais/postgres-prod.yaml

@@ -17,6 +17,7 @@ fun Route.postOppgaveRoutes(oppgaveService: OppgaveService) {
     post("/api/oppgave") {
         logger.info("Routing POST /api/oppgave")
         val oppgaveRequest: OpprettOppgavePayload = call.receive()
+
         val oppgave = oppgaveRequest.toOppgave(TsmOppgaveType.valueOf(oppgaveRequest.type))
         oppgaveService
             .storeOppgave(oppgave)
@@ -28,6 +29,7 @@ fun Route.postOppgaveRoutes(oppgaveService: OppgaveService) {
                             "Ikke mulig å opprette oppgave for type ${oppgaveRequest.type}. SykmeldingId: ${oppgaveRequest.sykmeldingId}",
                         )
                     } else {
+                        // TODO: Dobbeltsjekk at vi faktisk har bedre logger
                         logger.error("Something went really wrong, check logs")
                         call.respond(HttpStatusCode.InternalServerError)
                     }

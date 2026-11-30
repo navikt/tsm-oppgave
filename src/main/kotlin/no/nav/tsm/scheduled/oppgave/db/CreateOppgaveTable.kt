@@ -18,4 +18,5 @@ object CreateOppgaveTable : Table("create_oppgave") {
     val createdTimestamp = timestampWithTimeZone("created_timestamp")
     val eventTimestamp = timestampWithTimeZone("event_timestamp")
     val completedTimestamp = timestampWithTimeZone("completed_timestamp").nullable()
+    // TODO: Retries? Gir det mening å ha? Karldreas
 }
