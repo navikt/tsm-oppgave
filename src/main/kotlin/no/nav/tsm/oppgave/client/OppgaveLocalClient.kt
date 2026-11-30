@@ -6,6 +6,15 @@ import no.nav.tsm.oppgave.client.model.OppgaveResponse
 import no.nav.tsm.oppgave.client.model.OpprettOppgaveRequest
 
 class OppgaveLocalClient : OppgaveClient {
+    override suspend fun oppgaveExists(
+        personident: String?,
+        tema: String,
+        journalpostId: String?,
+        oppgavetype: String,
+        sykmeldingId: String,
+    ): Boolean {
+        TODO("Not yet implemented")
+    }
 
     override suspend fun getOppgaver(
         ident: String

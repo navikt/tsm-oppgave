@@ -33,16 +33,14 @@ class SafCloudClient(
         install(ContentNegotiation) { jackson {} }
     }
 
-    override suspend fun getJournalpost(
-        eksternReferanseId: String
-    ): Either<SafErrors, Journalpost> {
+    override suspend fun getJournalpost(sykmeldingId: String): Either<SafErrors, Journalpost> {
         val span = Span.current()
         val (accessToken) = this.getToken()
 
         val query =
             GrapghQLBody(
                 query = JOURNALPOST_QUERY,
-                variables = GraphQLVariables(eksternReferanseId = eksternReferanseId),
+                variables = GraphQLVariables(eksternReferanseId = sykmeldingId),
             )
         val response =
             httpClient.post(url) {
@@ -53,9 +51,17 @@ class SafCloudClient(
 
         val body = response.body<GraphQLResponse>()
 
-        // TODO: add logging for
         if (body.errors?.isNotEmpty() == true) {
             body.errors.forEach {
+                if (it.extensions.code != "not_found") {
+                    logger.error(
+                        "Saf responded with code ${it.extensions.code} and message: ${it.message}"
+                    )
+                } else {
+                    logger.info(
+                        "Saf responded with code ${it.extensions.code} and message: ${it.message}"
+                    )
+                }
                 return when (it.extensions.code) {
                     "forbidden" -> {
                         span.setAttribute("client.outcome", "forbidden")
@@ -75,9 +81,6 @@ class SafCloudClient(
                     }
                     else -> {
                         span.setAttribute("client.outcome", "unknown")
-                        logger.error(
-                            "saf responded with unhandled error: ${it.message} and code ${it.extensions.code}"
-                        )
                         SafErrors.UNKNOWN.left()
                     }
                 }

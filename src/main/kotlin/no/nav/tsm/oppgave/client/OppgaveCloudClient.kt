@@ -54,7 +54,10 @@ class OppgaveCloudClient(
                 contentType(ContentType.Application.Json)
             }
 
-        logger.info("$xCorrelationId responded with status ${response.status}")
+        if (!response.status.isSuccess()) {
+            logger.error("oppgave-api responded with status ${response.status}")
+            teamlogger.error("oppgave-api error response: ${response.bodyAsText()}")
+        }
 
         return when {
             response.status.isSuccess() -> {
@@ -79,10 +82,41 @@ class OppgaveCloudClient(
 
             else -> {
                 span.setAttribute("client.outcome", response.status.toString())
-                logger.error("oppgave-api responded with status ${response.status}")
                 OppgaveClientErrors.Unknown.left()
             }
         }
+    }
+
+    @WithSpan
+    override suspend fun oppgaveExists(
+        personident: String?,
+        tema: String,
+        journalpostId: String?,
+        oppgavetype: String,
+        sykmeldingId: String,
+    ): Boolean {
+        val span = Span.current()
+        val (accessToken) = this.getToken()
+        val response =
+            httpClient.get("${environment.external().oppgaveApi.url}/api/v1/oppgaver") {
+                header("Authorization", "Bearer $accessToken")
+                header("X-Correlation-ID", sykmeldingId)
+                parameter("aktoerId", personident)
+                parameter("tema", tema)
+                parameter("oppgavetype", oppgavetype)
+                parameter("journalpostId", journalpostId)
+                parameter("statuskategori", "AAPEN")
+                parameter("sorteringsrekkefolge", "ASC")
+                parameter("sorteringsfelt", "FRIST")
+                parameter("limit", "10")
+                contentType(ContentType.Application.Json)
+            }
+
+        if (response.status.isSuccess()) {
+            return response.body<GetOppgaveResponse>().antallTreffTotalt > 0
+        }
+        // TODO: feilhåndtering
+        return false
     }
 
     @WithSpan
@@ -101,12 +135,11 @@ class OppgaveCloudClient(
                 setBody(oppgave)
             }
 
-        logger.info("$sykmeldingId responded with status ${response.status}")
-        teamlogger.info(
-            "$sykmeldingId responded with status ${response.status} and body: ${response.bodyAsText()}"
-        )
+        if (!response.status.isSuccess()) {
+            logger.error("oppgave-api responded with status ${response.status}")
+            teamlogger.error("oppgave-api error response: ${response.bodyAsText()}")
+        }
 
-        // TODO: add more logging
         return when {
             response.status.isSuccess() -> {
                 span.setAttribute("client.outcome", "ok")
@@ -130,7 +163,6 @@ class OppgaveCloudClient(
 
             else -> {
                 span.setAttribute("client.outcome", response.status.toString())
-                logger.error("oppgave-api responded with status ${response.status}")
                 OppgaveClientErrors.Unknown.left()
             }
         }

@@ -16,6 +16,7 @@ import no.nav.tsm.oppgave.client.model.OppgaveClientErrors
 import no.nav.tsm.oppgave.client.model.OppgaveResponse
 import no.nav.tsm.oppgave.client.model.toOpprettOppgaveRequest
 import no.nav.tsm.saf.client.SafClient
+import no.nav.tsm.saf.client.model.SafErrors
 import no.nav.tsm.scheduled.oppgave.db.CreateOppgaveRepository
 
 enum class OppgaveServiceErrors {
@@ -71,9 +72,11 @@ class OppgaveService(
                 .getJournalpost(oppgave.sykmeldingId)
                 .fold(
                     ifLeft = { error ->
-                        // TODO: ta stilling til bad request og om vi skal mappe den til en annen error
-                        logger.warn("Kunne ikke hente journalpost for oppgave med id $id: $error")
-                        return OppgaveServiceErrors.Error.left()
+                        if (error == SafErrors.BAD_REQUEST || error == SafErrors.FORBIDDEN) {
+                            return OppgaveServiceErrors.NotSupported.left()
+                        } else {
+                            return OppgaveServiceErrors.Error.left()
+                        }
                     },
                     ifRight = { journalpost ->
                         logger.info(
@@ -94,14 +97,26 @@ class OppgaveService(
         either {
             val oppgave =
                 ensureNotNull(oppgaveRepository.byId(id)) { OppgaveServiceErrors.NotFound }
+            val opprettOppgaveRequest = oppgave.toOpprettOppgaveRequest()
+            if (
+                oppgaveClient.oppgaveExists(
+                    personident = opprettOppgaveRequest.personident,
+                    tema = opprettOppgaveRequest.tema,
+                    journalpostId = opprettOppgaveRequest.journalpostId,
+                    oppgavetype = opprettOppgaveRequest.oppgavetype,
+                    sykmeldingId = oppgave.sykmeldingId,
+                )
+            ) {
+                return TODO("Avklare med Karldreas hva vi skal gjøre med duplikater")
+            }
 
-            // TODO: add more errors from oppgaveClient
+            // TODO: dersom en feil: badrequest, forbidden etccc.. istedenfor å sette statur til
+            // not_processable, sette til failed, følge med i loggene og fikse det. da vil den
+            // kjøres på nytt ved neste jobb og vi slipper å manuelt oppdatere db
+            // TODO: Karldreas
             val oppgaveResponse =
                 oppgaveClient
-                    .createOppgave(
-                        oppgave = oppgave.toOpprettOppgaveRequest(),
-                        oppgave.sykmeldingId,
-                    )
+                    .createOppgave(oppgave = opprettOppgaveRequest, oppgave.sykmeldingId)
                     .mapLeft { OppgaveServiceErrors.Error }
                     .bind()
 

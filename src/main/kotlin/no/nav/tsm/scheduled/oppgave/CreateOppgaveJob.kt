@@ -71,7 +71,7 @@ class CreateOppgaveJob(
         logger.info("getting next oppgave to create in creatOppgaveJov")
         val next = createOppgaveRepository.getNext() ?: return null to false
 
-        // TODO: duplikatsjekk
+        // TODO: duplikatsjekk Karldreas
 
         oppgaveService
             .createOppgave(next)

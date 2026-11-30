@@ -84,6 +84,8 @@ class OppgaveServiceTest : WithPostgresql() {
                     .right()
             }
 
+        coEvery { oppgaveClient.oppgaveExists(any(), any(), any(), any(), any()) } returns false
+
         val oppgave = oppgaveService.createOppgave(oppgaveId)
         oppgave.fold(
             ifLeft = { error ->
@@ -130,6 +132,8 @@ class OppgaveServiceTest : WithPostgresql() {
                 {
                     Journalpost(journalpostId).right()
                 }
+
+            coEvery { oppgaveClient.oppgaveExists(any(), any(), any(), any(), any()) } returns false
 
             coEvery {
                 oppgaveClient.createOppgave(any(), behandlingsdagerOppgave.sykmeldingId)
