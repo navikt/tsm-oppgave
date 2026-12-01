@@ -1,13 +1,18 @@
 package no.nav.tsm.oppgave
 
 import arrow.core.Either
+import arrow.core.getOrElse
 import arrow.core.left
+import arrow.core.raise.context.bind
 import arrow.core.raise.either
 import arrow.core.raise.ensureNotNull
 import arrow.core.right
 import io.opentelemetry.instrumentation.annotations.WithSpan
+import java.sql.SQLException
 import java.time.LocalDateTime
+import java.time.OffsetDateTime
 import java.util.UUID
+import no.nav.tsm.core.db.dbQuery
 import no.nav.tsm.core.model.Oppgave
 import no.nav.tsm.core.model.TsmOppgaveType
 import no.nav.tsm.ktor.logger
@@ -20,9 +25,9 @@ import no.nav.tsm.saf.client.model.SafErrors
 import no.nav.tsm.scheduled.oppgave.db.CreateOppgaveRepository
 
 enum class OppgaveServiceErrors {
-    Conflict,
     NotFound,
     NotSupported,
+    Duplicate,
     Error,
 }
 
@@ -46,11 +51,28 @@ class OppgaveService(
         if (oppgave.type != TsmOppgaveType.BEHANDLINGSDAGER) {
             return OppgaveServiceErrors.NotSupported.left()
         }
-        // TODO: Karldreas kan vi gjøre inserts bedre? Feilhåndtering, logging etc
-        val createdOppgave =
-            oppgaveRepository.insert(oppgave) ?: return OppgaveServiceErrors.Error.left()
-        createOppgaveRepository.insert(createdOppgave)
-        return createdOppgave.right()
+
+        return try {
+            val id = dbQuery {
+                maxAttempts = 1
+                val createdId = oppgaveRepository.insert(oppgave)
+                createOppgaveRepository.insert(createdId)
+                createdId
+            }
+            id.right()
+        } catch (e: SQLException) {
+            if (e.isDuplicateOppgave()) {
+                logger.warn(
+                    "Oppgave for sykmeldingId ${oppgave.sykmeldingId} og oppgavetype ${oppgave.oppgaveFelles.oppgaveType} finnes allerede i databasen"
+                )
+                return OppgaveServiceErrors.Duplicate.left()
+            }
+            logger.error(
+                "Failed to store oppgave and processing job for sykmeldingId ${oppgave.sykmeldingId}",
+                e,
+            )
+            OppgaveServiceErrors.Error.left()
+        }
     }
 
     @WithSpan
@@ -67,28 +89,15 @@ class OppgaveService(
             return OppgaveServiceErrors.NotSupported.left()
         }
 
-        if (oppgave.journalpostId == null) {
-            safClient
-                .getJournalpost(oppgave.sykmeldingId)
-                .fold(
-                    ifLeft = { error ->
-                        if (error == SafErrors.BAD_REQUEST || error == SafErrors.FORBIDDEN) {
-                            return OppgaveServiceErrors.NotSupported.left()
-                        } else {
-                            return OppgaveServiceErrors.Error.left()
-                        }
-                    },
-                    ifRight = { journalpost ->
-                        logger.info(
-                            "updating journalpost for oppgave with id $id and journalpostId: ${journalpost.journalpostId}"
-                        )
-                        updateJournalpostIdForOppgave(
-                            id = id,
-                            journalpostId = journalpost.journalpostId,
-                        )
-                    },
-                )
-        }
+        updateJournalpostIdForOppgave(
+                id = id,
+                sykmeldingId = oppgave.sykmeldingId,
+                journalpostId = oppgave.journalpostId,
+            )
+            .mapLeft { error ->
+                return error.left()
+            }
+
         return createInOppgaveApiAndUpdate(id)
     }
 
@@ -98,45 +107,120 @@ class OppgaveService(
             val oppgave =
                 ensureNotNull(oppgaveRepository.byId(id)) { OppgaveServiceErrors.NotFound }
             val opprettOppgaveRequest = oppgave.toOpprettOppgaveRequest()
-            if (
-                oppgaveClient.oppgaveExists(
-                    personident = opprettOppgaveRequest.personident,
-                    tema = opprettOppgaveRequest.tema,
-                    journalpostId = opprettOppgaveRequest.journalpostId,
-                    oppgavetype = opprettOppgaveRequest.oppgavetype,
-                    sykmeldingId = oppgave.sykmeldingId,
+
+            val existingOppgave =
+                oppgaveClient
+                    .getOppgave(
+                        personident = opprettOppgaveRequest.personident,
+                        tema = opprettOppgaveRequest.tema,
+                        journalpostId = opprettOppgaveRequest.journalpostId,
+                        oppgavetype = opprettOppgaveRequest.oppgavetype,
+                        sykmeldingId = oppgave.sykmeldingId,
+                    )
+                    .getOrElse { error ->
+                        when (error) {
+                            OppgaveClientErrors.NotFound -> null
+                            else -> {
+                                logger.error(
+                                    "Feil ved henting av oppgave for sykmeldingId ${oppgave.sykmeldingId}. Fikk feil: $error"
+                                )
+                                return OppgaveServiceErrors.Error.left()
+                            }
+                        }
+                    }
+
+            if (existingOppgave != null) {
+                logger.warn(
+                    "Oppgave for id ${oppgave.sykmeldingId} already exists, got oppgaveId: ${existingOppgave.id}. Updating database with existing oppgave."
                 )
-            ) {
-                return TODO("Avklare med Karldreas hva vi skal gjøre med duplikater")
+                // TODO Set flag in db for duplicates?
+                updateOppgaveWithOppgaveIdAndCompletedTime(
+                        id = id,
+                        oppgaveId = existingOppgave.id.toString(),
+                        opprettetTidspunkt = existingOppgave.opprettetTidspunkt,
+                    )
+                    .bind()
             }
 
-            // TODO: dersom en feil: badrequest, forbidden etccc.. istedenfor å sette statur til
-            // not_processable, sette til failed, følge med i loggene og fikse det. da vil den
-            // kjøres på nytt ved neste jobb og vi slipper å manuelt oppdatere db
-            // TODO: Karldreas
             val oppgaveResponse =
                 oppgaveClient
                     .createOppgave(oppgave = opprettOppgaveRequest, oppgave.sykmeldingId)
                     .mapLeft { OppgaveServiceErrors.Error }
                     .bind()
 
-            if (oppgaveResponse.opprettetTidspunkt == null) {
-                logger.warn(
-                    "Oppgave ${oppgaveResponse.id} er opprettet, men mangler opprettetTidspunkt. Bruker currentTime for opprettetTidspunkt"
+            updateOppgaveWithOppgaveIdAndCompletedTime(
+                    id = id,
+                    oppgaveId = oppgaveResponse.id.toString(),
+                    opprettetTidspunkt = oppgaveResponse.opprettetTidspunkt,
                 )
-            }
-
-            logger.info("created oppgave ok for sykmeldingId: $id")
-
-            oppgaveRepository.updateCreatedOppgave(
-                id,
-                oppgaveResponse.id.toString(),
-                oppgaveResponse.opprettetTidspunkt?.toLocalDateTime() ?: LocalDateTime.now(),
-            )
+                .bind()
         }
 
     @WithSpan
-    suspend fun updateJournalpostIdForOppgave(id: UUID, journalpostId: String): Int {
-        return oppgaveRepository.updateJournalpostId(id, journalpostId)
+    suspend fun updateOppgaveWithOppgaveIdAndCompletedTime(
+        id: UUID,
+        oppgaveId: String,
+        opprettetTidspunkt: OffsetDateTime?,
+    ): Either<OppgaveServiceErrors, Oppgave> {
+        return try {
+            if (opprettetTidspunkt == null) {
+                logger.warn(
+                    "Oppgave ${id} er opprettet, men mangler opprettetTidspunkt. Bruker currentTime for opprettetTidspunkt"
+                )
+            }
+            val oppgave =
+                oppgaveRepository.updateCreatedOppgave(
+                    id,
+                    id.toString(),
+                    opprettetTidspunkt?.toLocalDateTime() ?: LocalDateTime.now(),
+                )
+            logger.info("created oppgave ok for sykmeldingId: ${oppgave.sykmeldingId}")
+            oppgave.right()
+        } catch (e: SQLException) {
+            logger.error("Failed to update oppgave with oppgaveId $oppgaveId", e)
+            OppgaveServiceErrors.Error.left()
+        }
+    }
+
+    @WithSpan
+    suspend fun updateJournalpostIdForOppgave(
+        id: UUID,
+        sykmeldingId: String,
+        journalpostId: String?,
+    ): Either<OppgaveServiceErrors, Unit> {
+        if (journalpostId != null) {
+            return Unit.right()
+        }
+
+        val journalpost =
+            safClient.getJournalpost(sykmeldingId).getOrElse { error ->
+                when (error) {
+                    SafErrors.NOT_FOUND -> {
+                        logger.info("Journalpost for sykmeldingId ${sykmeldingId} ikke funnet")
+                        return OppgaveServiceErrors.NotFound.left()
+                    }
+                    else -> {
+                        logger.error(
+                            "Feil ved henting av journalpost for sykmeldingId ${sykmeldingId}. Fikk feil: $error"
+                        )
+                        return OppgaveServiceErrors.Error.left()
+                    }
+                }
+            }
+
+        return try {
+            val updated = oppgaveRepository.updateJournalpostId(id, journalpost.journalpostId)
+            if (!updated) {
+                logger.error("Oppgave med id $id ikke funnet for oppdatering av journalpostId")
+                return OppgaveServiceErrors.NotFound.left()
+            }
+            logger.info(
+                "updated journalpost for oppgave with id $id and journalpostId: ${journalpost.journalpostId}"
+            )
+            Unit.right()
+        } catch (e: SQLException) {
+            logger.error("Failed to update journalpostId for oppgave with id $id", e)
+            OppgaveServiceErrors.Error.left()
+        }
     }
 }

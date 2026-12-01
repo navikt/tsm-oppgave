@@ -3,6 +3,8 @@ package no.nav.tsm.oppgave.client.model
 import java.time.LocalDate
 import java.time.OffsetDateTime
 
+data class GetOppgaveResponse(val antallTreffTotalt: Int, val oppgaver: List<OppgaveResponse>)
+
 data class OppgaveResponse(
     val id: Int,
     val versjon: Int? = null,

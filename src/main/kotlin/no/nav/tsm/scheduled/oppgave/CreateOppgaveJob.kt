@@ -14,8 +14,6 @@ import kotlinx.coroutines.withContext
 import no.nav.tsm.core.Environment
 import no.nav.tsm.ktor.logger
 import no.nav.tsm.oppgave.OppgaveService
-import no.nav.tsm.oppgave.OppgaveServiceErrors
-import no.nav.tsm.saf.client.SafClient
 import no.nav.tsm.scheduled.core.JobName
 import no.nav.tsm.scheduled.core.jobs.AbstractJob
 import no.nav.tsm.scheduled.oppgave.db.CreateOppgaveRepository
@@ -24,7 +22,6 @@ import no.nav.tsm.scheduled.oppgave.db.CreateOppgaveStatus
 class CreateOppgaveJob(
     private val oppgaveService: OppgaveService,
     private val createOppgaveRepository: CreateOppgaveRepository,
-    private val safClient: SafClient,
     applicationScope: CoroutineScope,
     environment: Environment,
 ) : AbstractJob(JobName.CREATE_OPPGAVE, applicationScope) {
@@ -70,26 +67,15 @@ class CreateOppgaveJob(
     private suspend fun createNextOppgave(): Pair<UUID?, Boolean> {
         logger.info("getting next oppgave to create in creatOppgaveJov")
         val next = createOppgaveRepository.getNext() ?: return null to false
-
-        // TODO: duplikatsjekk Karldreas
-
         oppgaveService
             .createOppgave(next)
             .fold(
-                ifLeft = { error ->
-                    val status =
-                        when (error) {
-                            OppgaveServiceErrors.NotFound -> CreateOppgaveStatus.FAILED
-                            OppgaveServiceErrors.Error -> CreateOppgaveStatus.FAILED
-                            OppgaveServiceErrors.NotSupported -> CreateOppgaveStatus.NOT_PROCESSABLE
-                            else -> CreateOppgaveStatus.FAILED
-                        }
-                    createOppgaveRepository.updateStatus(next, status)
+                ifLeft = {
+                    createOppgaveRepository.updateStatus(next, CreateOppgaveStatus.FAILED)
                     return next to false
                 },
                 ifRight = {
                     createOppgaveRepository.updateStatus(next, CreateOppgaveStatus.COMPLETED)
-                    createOppgaveRepository.setToCompleted(next)
                     return next to true
                 },
             )

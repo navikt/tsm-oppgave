@@ -84,7 +84,8 @@ class OppgaveServiceTest : WithPostgresql() {
                     .right()
             }
 
-        coEvery { oppgaveClient.oppgaveExists(any(), any(), any(), any(), any()) } returns false
+        coEvery { oppgaveClient.getOppgave(any(), any(), any(), any(), any()) } returns
+            OppgaveClientErrors.NotFound.left()
 
         val oppgave = oppgaveService.createOppgave(oppgaveId)
         oppgave.fold(
@@ -118,7 +119,7 @@ class OppgaveServiceTest : WithPostgresql() {
             }
         val oppgave = oppgaveService.createOppgave(oppgaveId)
         oppgave.fold(
-            ifLeft = { error -> error shouldBe OppgaveServiceErrors.Error },
+            ifLeft = { error -> error shouldBe OppgaveServiceErrors.NotFound },
             ifRight = { oppgave -> fail("oppgave should not have been saved") },
         )
     }
@@ -133,7 +134,8 @@ class OppgaveServiceTest : WithPostgresql() {
                     Journalpost(journalpostId).right()
                 }
 
-            coEvery { oppgaveClient.oppgaveExists(any(), any(), any(), any(), any()) } returns false
+            coEvery { oppgaveClient.getOppgave(any(), any(), any(), any(), any()) } returns
+                OppgaveClientErrors.NotFound.left()
 
             coEvery {
                 oppgaveClient.createOppgave(any(), behandlingsdagerOppgave.sykmeldingId)

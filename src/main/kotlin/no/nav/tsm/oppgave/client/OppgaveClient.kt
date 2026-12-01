@@ -6,16 +6,15 @@ import no.nav.tsm.oppgave.client.model.OppgaveResponse
 import no.nav.tsm.oppgave.client.model.OpprettOppgaveRequest
 
 sealed interface OppgaveClient {
-
     suspend fun getOppgaver(ident: String): Either<OppgaveClientErrors, List<OppgaveResponse>>
 
-    suspend fun oppgaveExists(
+    suspend fun getOppgave(
         personident: String?,
         tema: String,
         journalpostId: String?,
         oppgavetype: String,
         sykmeldingId: String,
-    ): Boolean
+    ): Either<OppgaveClientErrors, OppgaveResponse>
 
     suspend fun createOppgave(
         oppgave: OpprettOppgaveRequest,

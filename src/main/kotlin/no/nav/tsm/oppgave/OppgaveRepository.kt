@@ -1,5 +1,6 @@
 package no.nav.tsm.oppgave
 
+import java.sql.SQLException
 import java.time.LocalDateTime
 import java.util.UUID
 import kotlinx.datetime.toJavaLocalDate
@@ -15,6 +16,7 @@ import org.jetbrains.exposed.v1.jdbc.insertReturning
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.update
 import org.jetbrains.exposed.v1.jdbc.updateReturning
+import org.postgresql.util.PSQLException
 
 class OppgaveRepository {
 
@@ -68,17 +70,16 @@ class OppgaveRepository {
                     it[created] = LocalDateTime.now().toKotlinLocalDateTime()
                     it[oppgave_opprettet] = null
                     it[oppgave_id] = null
-                    it[tsm_oppgavetype] = oppgave.type.toString()
+                    it[tsm_oppgavetype] = oppgave.type.name
                 }
-                .firstOrNull()
-                ?.get(id)
+                .single()[OppgaveTable.id]
         }
     }
 
-    suspend fun updateJournalpostId(id: UUID, journalpostId: String) = dbQuery {
+    suspend fun updateJournalpostId(id: UUID, journalpostId: String): Boolean = dbQuery {
         OppgaveTable.update(where = { OppgaveTable.id eq id }) {
             it[journalpost_id] = journalpostId
-        }
+        } == 1
     }
 
     suspend fun updateCreatedOppgave(
@@ -113,7 +114,7 @@ class OppgaveRepository {
         val personident = this[OppgaveTable.personident]
         val sykmeldingId = this[OppgaveTable.sykmeldingId]
         val beskrivelse = this[OppgaveTable.beskrivelse]
-        val oppgaveId = this[OppgaveTable.oppgave_id]?.toString()
+        val oppgaveId = this[OppgaveTable.oppgave_id]
         val aktivDato = this[OppgaveTable.aktiv_dato].toJavaLocalDate()
         val fristFerdigstillelse = this[OppgaveTable.frist_ferdigstillelse]?.toJavaLocalDate()
         val journalpostId = this[OppgaveTable.journalpost_id]
@@ -196,4 +197,18 @@ class OppgaveRepository {
                 )
         }
     }
+}
+
+// TODO: Snakk med Kalrdreas
+private const val UNIQUE_VIOLATION_SQL_STATE = "23505"
+private const val OPPGAVE_DUPLICATE_CONSTRAINT = "oppgave_dedup_unique"
+
+fun SQLException.isDuplicateOppgave(): Boolean {
+    val postgresError =
+        generateSequence<Throwable>(this) { it.cause }
+            .filterIsInstance<PSQLException>()
+            .firstOrNull() ?: return false
+
+    return postgresError.sqlState == UNIQUE_VIOLATION_SQL_STATE &&
+        postgresError.serverErrorMessage?.constraint == OPPGAVE_DUPLICATE_CONSTRAINT
 }

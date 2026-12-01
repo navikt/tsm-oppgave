@@ -19,6 +19,7 @@ import no.nav.tsm.core.toFssCluster
 import no.nav.tsm.ktor.auth.texas.Texas
 import no.nav.tsm.ktor.logger
 import no.nav.tsm.ktor.teamLogger
+import no.nav.tsm.oppgave.client.model.GetOppgaveResponse
 import no.nav.tsm.oppgave.client.model.OppgaveClientErrors
 import no.nav.tsm.oppgave.client.model.OppgaveResponse
 import no.nav.tsm.oppgave.client.model.OpprettOppgaveRequest
@@ -34,8 +35,6 @@ class OppgaveCloudClient(
     private val httpClient: HttpClient = httpClient.config {
         install(ContentNegotiation) { jackson {} }
     }
-
-    data class GetOppgaveResponse(val antallTreffTotalt: Int, val oppgaver: List<OppgaveResponse>)
 
     // TODO: kanskje vi må sende med en liste med identer
     @WithSpan
@@ -88,13 +87,13 @@ class OppgaveCloudClient(
     }
 
     @WithSpan
-    override suspend fun oppgaveExists(
+    override suspend fun getOppgave(
         personident: String?,
         tema: String,
         journalpostId: String?,
         oppgavetype: String,
         sykmeldingId: String,
-    ): Boolean {
+    ): Either<OppgaveClientErrors, OppgaveResponse> {
         val span = Span.current()
         val (accessToken) = this.getToken()
         val response =
@@ -112,11 +111,37 @@ class OppgaveCloudClient(
                 contentType(ContentType.Application.Json)
             }
 
-        if (response.status.isSuccess()) {
-            return response.body<GetOppgaveResponse>().antallTreffTotalt > 0
+        if (!response.status.isSuccess()) {
+            logger.error("oppgave-api responded with status ${response.status}")
+            teamlogger.error("oppgave-api error response: ${response.bodyAsText()}")
         }
-        // TODO: feilhåndtering
-        return false
+
+        return when {
+            response.status.isSuccess() -> {
+                span.setAttribute("client.outcome", "ok")
+                response.body<GetOppgaveResponse>().oppgaver.first().right()
+            }
+
+            response.status == HttpStatusCode.NotFound -> {
+                span.setAttribute("client.outcome", "not-found")
+                OppgaveClientErrors.NotFound.left()
+            }
+
+            response.status == HttpStatusCode.Unauthorized -> {
+                span.setAttribute("client.outcome", "Unauthorized")
+                OppgaveClientErrors.Unauthorized.left()
+            }
+
+            response.status == HttpStatusCode.BadRequest -> {
+                span.setAttribute("client.outcome", "BadRequest")
+                OppgaveClientErrors.BadRequest.left()
+            }
+
+            else -> {
+                span.setAttribute("client.outcome", response.status.toString())
+                OppgaveClientErrors.Unknown.left()
+            }
+        }
     }
 
     @WithSpan
@@ -143,6 +168,9 @@ class OppgaveCloudClient(
         return when {
             response.status.isSuccess() -> {
                 span.setAttribute("client.outcome", "ok")
+                logger.info(
+                    "Oppgave created for sykmeldingId $sykmeldingId, oppgaveId: ${response.body<OppgaveResponse>().id}"
+                )
                 response.body<OppgaveResponse>().right()
             }
 

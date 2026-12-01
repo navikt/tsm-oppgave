@@ -20,13 +20,22 @@ CREATE TABLE oppgave
     tsm_oppgavetype          TEXT
 );
 
+ALTER TABLE oppgave
+    ADD CONSTRAINT oppgave_dedup_unique
+        UNIQUE NULLS NOT DISTINCT (
+    sykmelding_id,
+    tsm_oppgavetype,
+    personident
+);
+
 CREATE TABLE create_oppgave
 (
     id                  UUID REFERENCES oppgave (id),
-    status               TEXT        NOT NULL,
+    status              TEXT        NOT NULL,
     created_timestamp   TIMESTAMPTZ NOT NULL,
     event_timestamp     TIMESTAMPTZ NOT NULL,
-    completed_timestamp TIMESTAMPTZ
+    completed_timestamp TIMESTAMPTZ,
+    attempts            INT         NOT NULL
 );
 
 -- Jobs and related state
