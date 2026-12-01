@@ -23,15 +23,21 @@ fun Route.postOppgaveRoutes(oppgaveService: OppgaveService) {
             .storeOppgave(oppgave)
             .fold(
                 ifLeft = { error ->
-                    if (error == OppgaveServiceErrors.NotSupported) {
-                        call.respond(
-                            HttpStatusCode.BadRequest,
-                            "Ikke mulig å opprette oppgave for type ${oppgaveRequest.type}. SykmeldingId: ${oppgaveRequest.sykmeldingId}",
-                        )
-                    } else {
-                        // TODO: Dobbeltsjekk at vi faktisk har bedre logger
-                        logger.error("Something went really wrong, check logs")
-                        call.respond(HttpStatusCode.InternalServerError)
+                    when (error) {
+                        OppgaveServiceErrors.NotSupported ->
+                            call.respond(
+                                HttpStatusCode.BadRequest,
+                                "Ikke mulig å opprette oppgave for type ${oppgaveRequest.type}. SykmeldingId: ${oppgaveRequest.sykmeldingId}",
+                            )
+                        OppgaveServiceErrors.Duplicate ->
+                            call.respond(
+                                HttpStatusCode.Conflict,
+                                "Oppgave finnes allerede for type ${oppgaveRequest.type}. SykmeldingId: ${oppgaveRequest.sykmeldingId}",
+                            )
+                        else -> {
+                            logger.error("Something went really wrong, check logs")
+                            call.respond(HttpStatusCode.InternalServerError)
+                        }
                     }
                 },
                 ifRight = { call.respond(HttpStatusCode.Accepted) },

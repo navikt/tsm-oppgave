@@ -12,6 +12,7 @@ import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.inSubQuery
 import org.jetbrains.exposed.v1.core.less
+import org.jetbrains.exposed.v1.core.plus
 import org.jetbrains.exposed.v1.core.vendors.ForUpdateOption.PostgreSQL.ForUpdate
 import org.jetbrains.exposed.v1.core.vendors.ForUpdateOption.PostgreSQL.MODE.SKIP_LOCKED
 import org.jetbrains.exposed.v1.jdbc.insert
@@ -36,6 +37,7 @@ class CreateOppgaveRepository {
                 ) {
                     it[status] = PROCESSING.name
                     it[eventTimestamp] = OffsetDateTime.now(ZoneOffset.UTC)
+                    it[attempts] = attempts + 1
                 }
                 .firstOrNull()
                 ?.get(id)
@@ -44,16 +46,15 @@ class CreateOppgaveRepository {
 
     @WithSpan
     suspend fun updateStatus(id: UUID, newStatus: CreateOppgaveStatus) = dbQuery {
-        CreateOppgaveTable.update({ CreateOppgaveTable.id eq id }) {
-            it[eventTimestamp] = OffsetDateTime.now(ZoneOffset.UTC)
-            it[status] = newStatus.name
-        }
-    }
+        val now = OffsetDateTime.now(ZoneOffset.UTC)
 
-    @WithSpan
-    suspend fun setToCompleted(id: UUID) = dbQuery {
         CreateOppgaveTable.update({ CreateOppgaveTable.id eq id }) {
-            it[completedTimestamp] = OffsetDateTime.now(ZoneOffset.UTC)
+            it[eventTimestamp] = now
+            it[status] = newStatus.name
+            when (newStatus) {
+                CreateOppgaveStatus.COMPLETED -> it[completedTimestamp] = now
+                else -> Unit
+            }
         }
     }
 
@@ -65,6 +66,7 @@ class CreateOppgaveRepository {
             it[createdTimestamp] = OffsetDateTime.now(ZoneOffset.UTC)
             it[eventTimestamp] = OffsetDateTime.now(ZoneOffset.UTC)
             it[completedTimestamp] = null
+            it[attempts] = 0
         }
     }
 
