@@ -40,6 +40,7 @@ dependencies {
     // TSM libraries
     implementation(tsmKtorLibs.core)
     implementation(tsmKtorLibs.auth)
+    implementation(libs.tsm.pdl.client)
 
     // Database
     implementation(libs.flyway.postgres)

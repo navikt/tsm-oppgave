@@ -3,6 +3,8 @@ package no.nav.tsm.api.model
 import java.time.LocalDate
 import no.nav.tsm.core.model.Oppgave
 import no.nav.tsm.core.model.TsmOppgaveType
+import no.nav.tsm.pdl.Person
+import no.nav.tsm.pdl.getAktorId
 
 data class OpprettOppgavePayload(
     val personident: String?,
@@ -15,7 +17,7 @@ data class OpprettOppgavePayload(
     val type: TsmOppgaveType,
 )
 
-fun OpprettOppgavePayload.toOppgave(): Oppgave {
+fun OpprettOppgavePayload.toOppgave(person: Person?): Oppgave {
     return when (type) {
         TsmOppgaveType.UTENLANDSK ->
             Oppgave.Utenlandsk(
@@ -60,6 +62,7 @@ fun OpprettOppgavePayload.toOppgave(): Oppgave {
             Oppgave.Behandlingsdager(
                 sykmeldingId = sykmeldingId,
                 personident = requireNotNull(personident),
+                aktoerId = requireNotNull(person?.getAktorId()),
                 beskrivelse = beskrivelse,
                 aktivDato = LocalDate.now(),
                 fristFerdigstillelse = fristFerdigstillelse,

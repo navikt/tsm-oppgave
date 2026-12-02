@@ -7,7 +7,10 @@ arrow = "2.2.3"
 flyway = "13.11.1"
 postgres = "42.7.14"
 
+# TSM Libs
+tsm-pdl-client = "0.0.2"
 
+# Testing
 testcontainers = "2.0.5"
 kotest-assertions = "6.2.6"
 mockk = "1.14.11"
@@ -21,6 +24,9 @@ ktfmt = "0.62"
 logback-classic = { module = "ch.qos.logback:logback-classic", version.ref = "logback" }
 arrow-core = { module = "io.arrow-kt:arrow-core", version.ref = "arrow" }
 arrow-fx-coroutines = { module = "io.arrow-kt:arrow-fx-coroutines", version.ref = "arrow" }
+
+# TSM-libraries
+tsm-pdl-client = { module = "no.nav.tsm:pdl-client", version.ref = "tsm-pdl-client" }
 
 # Database
 postgresql = { module = "org.postgresql:postgresql", version.ref = "postgres" }

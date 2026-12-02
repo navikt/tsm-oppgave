@@ -2,6 +2,7 @@ CREATE TABLE oppgave
 (
     id                       UUID PRIMARY KEY,
     personident              TEXT,
+    aktoer_id                TEXT,
     tildelt_enhetsnr         TEXT,
     journalpost_id           TEXT,
     behandles_av_applikasjon TEXT,
@@ -17,15 +18,13 @@ CREATE TABLE oppgave
     created                  TIMESTAMPTZ NOT NULL,
     oppgave_opprettet        TIMESTAMPTZ,
     oppgave_id               TEXT,
-    tsm_oppgavetype          TEXT
-);
-
-ALTER TABLE oppgave
-    ADD CONSTRAINT oppgave_dedup_unique
+    tsm_oppgavetype          TEXT,
+    CONSTRAINT oppgave_dedup_unique
         UNIQUE NULLS NOT DISTINCT (
-    sykmelding_id,
-    tsm_oppgavetype,
-    personident
+            sykmelding_id,
+            tsm_oppgavetype,
+            personident
+        )
 );
 
 CREATE TABLE create_oppgave

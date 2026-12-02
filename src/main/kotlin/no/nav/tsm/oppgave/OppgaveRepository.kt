@@ -7,6 +7,8 @@ import no.nav.tsm.core.db.OppgaveTable
 import no.nav.tsm.core.db.dbQuery
 import no.nav.tsm.core.model.Oppgave
 import no.nav.tsm.core.model.TsmOppgaveType
+import no.nav.tsm.pdl.Person
+import no.nav.tsm.pdl.getAktorId
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.jdbc.insertReturning
@@ -29,6 +31,11 @@ class OppgaveRepository {
                             is Oppgave.Infotrygd -> oppgave.personident
                             is Oppgave.Utenlandsk -> oppgave.personident
                             is Oppgave.Tilbakedatering -> oppgave.personident
+                            else -> null
+                        }
+                    it[aktoer_id] =
+                        when (oppgave) {
+                            is Oppgave.Behandlingsdager -> oppgave.aktoerId
                             else -> null
                         }
                     it[tildelt_enhetsnr] =
@@ -163,6 +170,7 @@ class OppgaveRepository {
                 Oppgave.Behandlingsdager(
                     sykmeldingId = sykmeldingId,
                     personident = requireNotNull(personident),
+                    aktoerId = requireNotNull(this[OppgaveTable.aktoer_id]),
                     beskrivelse = beskrivelse,
                     journalpostId = this[OppgaveTable.journalpost_id],
                     oppgaveId = oppgaveId,

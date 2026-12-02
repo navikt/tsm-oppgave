@@ -132,6 +132,7 @@ sealed interface Oppgave {
         override val aktivDato: LocalDate,
         override val fristFerdigstillelse: LocalDate?,
         val personident: String,
+        val aktoerId: String,
         val journalpostId: String? = null,
     ) : Oppgave {
         val behandlingstema: String = Behandlingstema.BEHANDLINGSDAGER.verdi
