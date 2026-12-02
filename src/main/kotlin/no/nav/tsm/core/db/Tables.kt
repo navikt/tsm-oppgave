@@ -2,13 +2,13 @@ package no.nav.tsm.core.db
 
 import org.jetbrains.exposed.v1.core.Table
 import org.jetbrains.exposed.v1.core.java.javaUUID
-import org.jetbrains.exposed.v1.datetime.date
-import org.jetbrains.exposed.v1.datetime.datetime
+import org.jetbrains.exposed.v1.javatime.date
+import org.jetbrains.exposed.v1.javatime.timestampWithTimeZone
 
 object OppgaveTable : Table("oppgave") {
     val id = javaUUID("id")
-    val created = datetime("created")
-    val oppgave_opprettet = datetime("oppgave_opprettet").nullable()
+    val created = timestampWithTimeZone("created")
+    val oppgave_opprettet = timestampWithTimeZone("oppgave_opprettet").nullable()
 
     val personident = text("personident").nullable()
     val tildelt_enhetsnr = text("tildelt_enhetsnr").nullable()

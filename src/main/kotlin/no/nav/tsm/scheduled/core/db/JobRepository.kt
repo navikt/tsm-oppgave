@@ -1,11 +1,9 @@
 package no.nav.tsm.scheduled.core.db
 
 import io.opentelemetry.instrumentation.annotations.WithSpan
+import java.time.Instant
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
-import kotlin.time.Clock
-import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.toJavaInstant
 import no.nav.tsm.core.db.dbQuery
 import no.nav.tsm.scheduled.core.Job
 import no.nav.tsm.scheduled.core.JobName
@@ -30,7 +28,7 @@ class JobRepository {
                     desiredState = JobStatus.valueOf(it[JobTable.desiredState]),
                     updatedAt =
                         OffsetDateTime.ofInstant(
-                            it[JobTable.updatedAt].toJavaInstant(),
+                            it[JobTable.updatedAt],
                             ZoneOffset.UTC,
                         ), // TODO: ta en prat om OffsetDateTime valg
                     updatedBy = it[JobTable.updatedBy],
@@ -48,7 +46,7 @@ class JobRepository {
                 it[JobStatusTable.runner] = runner
                 it[JobStatusTable.job] = jobName.name
                 it[JobStatusTable.state] = jobStatus.name
-                it[JobStatusTable.updatedAt] = Clock.System.now()
+                it[JobStatusTable.updatedAt] = Instant.now()
             }
         }
     }
@@ -62,10 +60,7 @@ class JobRepository {
                     job = JobName.valueOf(it[JobStatusTable.job]),
                     state = JobStatus.valueOf(it[JobStatusTable.state]),
                     updatedAt =
-                        OffsetDateTime.ofInstant(
-                            it[JobStatusTable.updatedAt].toJavaInstant(),
-                            ZoneOffset.UTC,
-                        ),
+                        OffsetDateTime.ofInstant(it[JobStatusTable.updatedAt], ZoneOffset.UTC),
                 )
             }
             .toList()
@@ -73,7 +68,7 @@ class JobRepository {
 
     suspend fun deleteOldJobsRunners() = dbQuery {
         JobStatusTable.deleteReturning {
-                JobStatusTable.updatedAt less Clock.System.now() - 3600.milliseconds
+                JobStatusTable.updatedAt less Instant.now().minusSeconds(3600)
             }
             .map {
                 RunnerJobStatus(
@@ -81,10 +76,7 @@ class JobRepository {
                     job = JobName.valueOf(it[JobStatusTable.job]),
                     state = JobStatus.valueOf(it[JobStatusTable.state]),
                     updatedAt =
-                        OffsetDateTime.ofInstant(
-                            it[JobStatusTable.updatedAt].toJavaInstant(),
-                            ZoneOffset.UTC,
-                        ),
+                        OffsetDateTime.ofInstant(it[JobStatusTable.updatedAt], ZoneOffset.UTC),
                 )
             }
             .toList()
@@ -95,7 +87,7 @@ class JobRepository {
         dbQuery {
             JobTable.update({ JobTable.name eq jobName.name }) {
                 it[JobTable.desiredState] = desiredState.name
-                it[JobTable.updatedAt] = Clock.System.now()
+                it[JobTable.updatedAt] = Instant.now()
                 it[JobTable.updatedBy] = updatedBy
             }
         }
@@ -111,10 +103,7 @@ class JobRepository {
                         job = JobName.valueOf(it[JobStatusTable.job]),
                         state = JobStatus.valueOf(it[JobStatusTable.state]),
                         updatedAt =
-                            OffsetDateTime.ofInstant(
-                                it[JobStatusTable.updatedAt].toJavaInstant(),
-                                ZoneOffset.UTC,
-                            ),
+                            OffsetDateTime.ofInstant(it[JobStatusTable.updatedAt], ZoneOffset.UTC),
                     )
                 }
                 .toList()
@@ -123,7 +112,7 @@ class JobRepository {
 
     suspend fun updateJobStatusTimestamp(runner: String) = dbQuery {
         JobStatusTable.update({ JobStatusTable.runner eq runner }) {
-            it[JobStatusTable.updatedAt] = Clock.System.now()
+            it[JobStatusTable.updatedAt] = Instant.now()
         }
     }
 }

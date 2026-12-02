@@ -37,7 +37,7 @@ class CreateOppgaveRepository {
                 ) {
                     it[status] = PROCESSING.name
                     it[eventTimestamp] = OffsetDateTime.now(ZoneOffset.UTC)
-                    it[attempts] = attempts + 1
+                    it[attempts] = attempts + 1 // TODO test
                 }
                 .firstOrNull()
                 ?.get(id)

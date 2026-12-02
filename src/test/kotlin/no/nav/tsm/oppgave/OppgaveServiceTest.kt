@@ -64,7 +64,7 @@ class OppgaveServiceTest : WithPostgresql() {
     @Test
     fun `try to create behandlingsdager oppgave`() = runTest {
         val journalpostId = "123456"
-        val oppgaveId = oppgaveRepository.insert(behandlingsdagerOppgave)!!
+        val oppgaveId = oppgaveRepository.insert(behandlingsdagerOppgave)
         coEvery { safClient.getJournalpost(behandlingsdagerOppgave.sykmeldingId) } coAnswers
             {
                 Journalpost(journalpostId).right()
@@ -102,7 +102,7 @@ class OppgaveServiceTest : WithPostgresql() {
 
     @Test
     fun `create oppgave that is not BEHANDLINGSDAGER oppgave`() = runTest {
-        val oppgaveId = oppgaveRepository.insert(utenlandskOppgave)!!
+        val oppgaveId = oppgaveRepository.insert(utenlandskOppgave)
         val oppgave = oppgaveService.createOppgave(oppgaveId)
         oppgave.fold(
             ifLeft = { error -> error shouldBe OppgaveServiceErrors.NotSupported },
@@ -112,7 +112,7 @@ class OppgaveServiceTest : WithPostgresql() {
 
     @Test
     fun `create BEHANDLINGSDAGER oppgave when no journalpost exists should fail`() = runTest {
-        val oppgaveId = oppgaveRepository.insert(behandlingsdagerOppgave)!!
+        val oppgaveId = oppgaveRepository.insert(behandlingsdagerOppgave)
         coEvery { safClient.getJournalpost(behandlingsdagerOppgave.sykmeldingId) } coAnswers
             {
                 SafErrors.NOT_FOUND.left()
@@ -128,7 +128,7 @@ class OppgaveServiceTest : WithPostgresql() {
     fun `create BEHANDLINGSDAGER oppgave with journalpostId should store in database even when oppgaveClient fails`() =
         runTest {
             val journalpostId = "123456"
-            val oppgaveId = oppgaveRepository.insert(behandlingsdagerOppgave)!!
+            val oppgaveId = oppgaveRepository.insert(behandlingsdagerOppgave)
             coEvery { safClient.getJournalpost(behandlingsdagerOppgave.sykmeldingId) } coAnswers
                 {
                     Journalpost(journalpostId).right()

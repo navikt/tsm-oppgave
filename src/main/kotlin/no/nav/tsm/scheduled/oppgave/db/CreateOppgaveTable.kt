@@ -2,7 +2,7 @@ package no.nav.tsm.scheduled.oppgave.db
 
 import no.nav.tsm.core.db.OppgaveTable
 import org.jetbrains.exposed.v1.core.Table
-import org.jetbrains.exposed.v1.datetime.timestampWithTimeZone
+import org.jetbrains.exposed.v1.javatime.timestampWithTimeZone
 
 enum class CreateOppgaveStatus {
     PENDING,

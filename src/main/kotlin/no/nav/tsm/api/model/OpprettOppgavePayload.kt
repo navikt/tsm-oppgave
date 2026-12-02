@@ -12,10 +12,10 @@ data class OpprettOppgavePayload(
     val behandlingstype: String? = null,
     val fristFerdigstillelse: LocalDate,
     val sykmeldingId: String,
-    val type: String,
+    val type: TsmOppgaveType,
 )
 
-fun OpprettOppgavePayload.toOppgave(type: TsmOppgaveType): Oppgave {
+fun OpprettOppgavePayload.toOppgave(): Oppgave {
     return when (type) {
         TsmOppgaveType.UTENLANDSK ->
             Oppgave.Utenlandsk(

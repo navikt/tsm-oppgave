@@ -65,19 +65,25 @@ class CreateOppgaveJob(
 
     @WithSpan
     private suspend fun createNextOppgave(): Pair<UUID?, Boolean> {
-        logger.info("getting next oppgave to create in creatOppgaveJov")
+        logger.info("getting next oppgave to create in createOppgaveJob")
         val next = createOppgaveRepository.getNext() ?: return null to false
-        oppgaveService
-            .createOppgave(next)
-            .fold(
-                ifLeft = {
-                    createOppgaveRepository.updateStatus(next, CreateOppgaveStatus.FAILED)
-                    return next to false
-                },
-                ifRight = {
-                    createOppgaveRepository.updateStatus(next, CreateOppgaveStatus.COMPLETED)
-                    return next to true
-                },
-            )
+        try {
+            oppgaveService
+                .createOppgave(next)
+                .fold(
+                    ifLeft = {
+                        createOppgaveRepository.updateStatus(next, CreateOppgaveStatus.FAILED)
+                        return next to false
+                    },
+                    ifRight = {
+                        createOppgaveRepository.updateStatus(next, CreateOppgaveStatus.COMPLETED)
+                        return next to true
+                    },
+                )
+        } catch (e: Exception) {
+            logger.error("Failed to create oppgave for id $next with an unhandled exception", e)
+            createOppgaveRepository.updateStatus(next, CreateOppgaveStatus.FAILED)
+            return next to false
+        }
     }
 }

@@ -25,9 +25,9 @@ class ToOppgaveTest {
                 tildeltEnhetsnr = null,
                 journalpostId = null,
                 behandlingstype = null,
-                type = "UTENLANDSK",
+                type = TsmOppgaveType.UTENLANDSK,
             )
-        val oppgave = utenlandskRequest.toOppgave(TsmOppgaveType.UTENLANDSK) as Oppgave.Utenlandsk
+        val oppgave = utenlandskRequest.toOppgave() as Oppgave.Utenlandsk
         oppgave.type shouldBe TsmOppgaveType.UTENLANDSK
         oppgave.personident shouldBe utenlandskRequest.personident
         oppgave.sykmeldingId shouldBe utenlandskRequest.sykmeldingId
@@ -47,9 +47,9 @@ class ToOppgaveTest {
                 tildeltEnhetsnr = null,
                 journalpostId = null,
                 behandlingstype = null,
-                type = "NASJONAL",
+                type = TsmOppgaveType.NASJONAL,
             )
-        val oppgave = nasjonalOppgaveRequest.toOppgave(TsmOppgaveType.NASJONAL) as Oppgave.Nasjonal
+        val oppgave = nasjonalOppgaveRequest.toOppgave() as Oppgave.Nasjonal
         oppgave.type shouldBe TsmOppgaveType.NASJONAL
         oppgave.personident shouldBe nasjonalOppgaveRequest.personident
         oppgave.sykmeldingId shouldBe nasjonalOppgaveRequest.sykmeldingId
@@ -67,11 +67,9 @@ class ToOppgaveTest {
                 tildeltEnhetsnr = null,
                 journalpostId = null,
                 behandlingstype = null,
-                type = "TILBAKEDATERING",
+                type = TsmOppgaveType.TILBAKEDATERING,
             )
-        val oppgave =
-            tilbakedateringRequest.toOppgave(TsmOppgaveType.TILBAKEDATERING)
-                as Oppgave.Tilbakedatering
+        val oppgave = tilbakedateringRequest.toOppgave() as Oppgave.Tilbakedatering
         oppgave.type shouldBe TsmOppgaveType.TILBAKEDATERING
         oppgave.personident shouldBe tilbakedateringRequest.personident
         oppgave.sykmeldingId shouldBe tilbakedateringRequest.sykmeldingId
@@ -89,9 +87,9 @@ class ToOppgaveTest {
                 tildeltEnhetsnr = null,
                 journalpostId = null,
                 behandlingstype = "test",
-                type = "FORDELING",
+                type = TsmOppgaveType.FORDELING,
             )
-        val oppgave = fordelingsRequest.toOppgave(TsmOppgaveType.FORDELING) as Oppgave.Fordeling
+        val oppgave = fordelingsRequest.toOppgave() as Oppgave.Fordeling
         oppgave.type shouldBe TsmOppgaveType.FORDELING
         oppgave.sykmeldingId shouldBe fordelingsRequest.sykmeldingId
         oppgave.behandlingstype shouldBe "test"
@@ -108,11 +106,9 @@ class ToOppgaveTest {
                 tildeltEnhetsnr = null,
                 journalpostId = null,
                 behandlingstype = null,
-                type = "BEHANDLINGSDAGER",
+                type = TsmOppgaveType.BEHANDLINGSDAGER,
             )
-        val oppgave =
-            behandlingsdagerRequest.toOppgave(TsmOppgaveType.BEHANDLINGSDAGER)
-                as Oppgave.Behandlingsdager
+        val oppgave = behandlingsdagerRequest.toOppgave() as Oppgave.Behandlingsdager
         oppgave.type shouldBe TsmOppgaveType.BEHANDLINGSDAGER
         oppgave.sykmeldingId shouldBe behandlingsdagerRequest.sykmeldingId
         oppgave.behandlingstema shouldBe Behandlingstema.BEHANDLINGSDAGER.verdi
@@ -129,9 +125,9 @@ class ToOppgaveTest {
                 tildeltEnhetsnr = null,
                 journalpostId = null,
                 behandlingstype = null,
-                type = "OPPFOLGING",
+                type = TsmOppgaveType.OPPFOLGING,
             )
-        val oppgave = oppfolgingRequest.toOppgave(TsmOppgaveType.OPPFOLGING) as Oppgave.Oppfolging
+        val oppgave = oppfolgingRequest.toOppgave() as Oppgave.Oppfolging
         oppgave.type shouldBe TsmOppgaveType.OPPFOLGING
         oppgave.sykmeldingId shouldBe oppfolgingRequest.sykmeldingId
     }
@@ -147,9 +143,9 @@ class ToOppgaveTest {
                 tildeltEnhetsnr = null,
                 journalpostId = null,
                 behandlingstype = null,
-                type = "INFOTRYGD",
+                type = TsmOppgaveType.INFOTRYGD,
             )
-        val oppgave = infotrygdRequest.toOppgave(TsmOppgaveType.INFOTRYGD) as Oppgave.Infotrygd
+        val oppgave = infotrygdRequest.toOppgave() as Oppgave.Infotrygd
         oppgave.type shouldBe TsmOppgaveType.INFOTRYGD
         oppgave.sykmeldingId shouldBe infotrygdRequest.sykmeldingId
     }

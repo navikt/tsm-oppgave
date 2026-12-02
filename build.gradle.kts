@@ -48,7 +48,7 @@ dependencies {
     implementation(exposedLibs.core)
     implementation(exposedLibs.jdbc)
     implementation(exposedLibs.json)
-    implementation(exposedLibs.kotlin.datetime)
+    implementation(exposedLibs.java.time)
 
     // Monitoring and Logging
     implementation(libs.logback.classic)

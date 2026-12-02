@@ -22,11 +22,34 @@ data class OpprettOppgaveRequest(
 
 // TODO: test denne
 fun Oppgave.toOpprettOppgaveRequest(): OpprettOppgaveRequest {
+    when (this) {
+        is Oppgave.Behandlingsdager ->
+            return OpprettOppgaveRequest(
+                personident = personident,
+                tildeltEnhetsnr = null,
+                journalpostId = checkNotNull(journalpostId),
+                beskrivelse = beskrivelse,
+                behandlingstype = null,
+                behandlingstema = behandlingstema,
+                behandlesAvApplikasjon = oppgaveFelles.behandlesAvApplikasjon.name,
+                aktivDato = aktivDato,
+                fristFerdigstillelse = fristFerdigstillelse,
+                oppgavetype = oppgaveFelles.oppgaveType.name,
+                prioritet = oppgaveFelles.prioritet.name,
+            )
+        is Oppgave.Fordeling -> TODO()
+        is Oppgave.Infotrygd -> TODO()
+        is Oppgave.Nasjonal -> TODO()
+        is Oppgave.Oppfolging -> TODO()
+        is Oppgave.Tilbakedatering -> TODO()
+        is Oppgave.Utenlandsk -> TODO()
+    }
+
+    /*
     return OpprettOppgaveRequest(
         personident =
             when (this) {
                 is Oppgave.Nasjonal -> personident
-                is Oppgave.Behandlingsdager -> personident
                 is Oppgave.Oppfolging -> personident
                 is Oppgave.Infotrygd -> personident
                 is Oppgave.Utenlandsk -> personident
@@ -42,7 +65,6 @@ fun Oppgave.toOpprettOppgaveRequest(): OpprettOppgaveRequest {
         journalpostId =
             when (this) {
                 is Oppgave.Nasjonal -> journalpostId
-                is Oppgave.Behandlingsdager -> journalpostId
                 is Oppgave.Oppfolging -> journalpostId
                 is Oppgave.Infotrygd -> journalpostId
                 else -> null
@@ -57,7 +79,6 @@ fun Oppgave.toOpprettOppgaveRequest(): OpprettOppgaveRequest {
             },
         behandlingstema =
             when (this) {
-                is Oppgave.Behandlingsdager -> behandlingstema
                 else -> null
             },
         behandlesAvApplikasjon = oppgaveFelles.behandlesAvApplikasjon.name,
@@ -65,5 +86,5 @@ fun Oppgave.toOpprettOppgaveRequest(): OpprettOppgaveRequest {
         fristFerdigstillelse = fristFerdigstillelse,
         oppgavetype = oppgaveFelles.oppgaveType.name,
         prioritet = oppgaveFelles.prioritet.name,
-    )
+    )*/
 }

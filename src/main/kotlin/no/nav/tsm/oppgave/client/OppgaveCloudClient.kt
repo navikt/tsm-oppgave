@@ -100,7 +100,11 @@ class OppgaveCloudClient(
             httpClient.get("${environment.external().oppgaveApi.url}/api/v1/oppgaver") {
                 header("Authorization", "Bearer $accessToken")
                 header("X-Correlation-ID", sykmeldingId)
-                parameter("aktoerId", personident)
+                parameter(
+                    "aktoerId",
+                    personident,
+                ) // TODO: Kan vi ha personident i URL her? TRENGER vi den? TODO: Hent aktørId fra
+                // PDL cache og sett på sealed interface
                 parameter("tema", tema)
                 parameter("oppgavetype", oppgavetype)
                 parameter("journalpostId", journalpostId)
