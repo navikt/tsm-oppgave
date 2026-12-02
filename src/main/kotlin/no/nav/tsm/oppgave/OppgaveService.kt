@@ -5,6 +5,7 @@ import arrow.core.getOrElse
 import arrow.core.left
 import arrow.core.right
 import io.opentelemetry.instrumentation.annotations.WithSpan
+import no.nav.tsm.api.model.OpprettOppgavePayload
 import java.sql.SQLException
 import java.time.OffsetDateTime
 import java.util.UUID
@@ -12,10 +13,15 @@ import no.nav.tsm.core.db.dbQuery
 import no.nav.tsm.core.model.Oppgave
 import no.nav.tsm.core.model.TsmOppgaveType
 import no.nav.tsm.ktor.logger
+import no.nav.tsm.ktor.teamLogger
 import no.nav.tsm.oppgave.client.OppgaveClient
 import no.nav.tsm.oppgave.client.model.OppgaveClientErrors
 import no.nav.tsm.oppgave.client.model.OppgaveResponse
 import no.nav.tsm.oppgave.client.model.toOpprettOppgaveRequest
+import no.nav.tsm.pdl.PdlArrowed
+import no.nav.tsm.pdl.PdlClient
+import no.nav.tsm.pdl.Person
+import no.nav.tsm.pdl.getAktorId
 import no.nav.tsm.saf.client.SafClient
 import no.nav.tsm.saf.client.model.SafErrors
 import no.nav.tsm.scheduled.oppgave.db.CreateOppgaveRepository
@@ -30,10 +36,12 @@ enum class OppgaveServiceErrors {
 class OppgaveService(
     private val oppgaveClient: OppgaveClient,
     private val safClient: SafClient,
+    private val pdlClient: PdlArrowed,
     private val oppgaveRepository: OppgaveRepository,
     private val createOppgaveRepository: CreateOppgaveRepository,
 ) {
     val logger = logger()
+    val teamlogger = teamLogger()
 
     @WithSpan
     suspend fun getOppgaver(ident: String): Either<OppgaveClientErrors, List<OppgaveResponse>> {
@@ -43,8 +51,26 @@ class OppgaveService(
     }
 
     @WithSpan
+    suspend fun verifyPerson(oppgaveRequest: OpprettOppgavePayload): Either<OppgaveServiceErrors, Person?> {
+        if (oppgaveRequest.type == TsmOppgaveType.FORDELING) {
+            return null.right()
+        }
+        val ident = oppgaveRequest.personident ?: return OppgaveServiceErrors.NotSupported.left()
+
+        return pdlClient.getPerson(ident).getOrElse { error ->
+            if (error == PdlArrowed.PdlErrors.NotFound) {
+                logger.error("Person for sykemdlingId ${oppgaveRequest.sykmeldingId} finnes ikke i PDL, se teamlogs")
+                teamlogger.error("Person med ident ${ident} for sykemdlingId ${oppgaveRequest.sykmeldingId} finnes ikke i PDL")
+                return OppgaveServiceErrors.NotFound.left()
+            }
+            logger.error("Unhandled error from tsm-pdl-cache for sykmeldingId: ${oppgaveRequest.sykmeldingId}")
+            return OppgaveServiceErrors.Error.left()
+        }.right()
+    }
+
+    @WithSpan
     suspend fun storeOppgave(oppgave: Oppgave): Either<OppgaveServiceErrors, UUID> {
-        if (oppgave.type != TsmOppgaveType.BEHANDLINGSDAGER) {
+        if (oppgave !is Oppgave.Behandlingsdager) {
             return OppgaveServiceErrors.NotSupported.left()
         }
 
@@ -100,13 +126,13 @@ class OppgaveService(
     private suspend fun createInOppgaveApiAndUpdate(
         id: UUID
     ): Either<OppgaveServiceErrors, Oppgave> {
-        val oppgave = checkNotNull(oppgaveRepository.byId(id)) { OppgaveServiceErrors.NotFound }
+        val oppgave = checkNotNull(oppgaveRepository.byId(id)) { OppgaveServiceErrors.NotFound } as Oppgave.Behandlingsdager
         val opprettOppgaveRequest = oppgave.toOpprettOppgaveRequest()
 
         val existingOppgave =
             oppgaveClient
                 .getOppgave(
-                    personident = opprettOppgaveRequest.personident,
+                    aktoerId = oppgave.aktoerId,
                     tema = opprettOppgaveRequest.tema,
                     journalpostId = opprettOppgaveRequest.journalpostId,
                     oppgavetype = opprettOppgaveRequest.oppgavetype,

@@ -11,6 +11,7 @@ object OppgaveTable : Table("oppgave") {
     val oppgave_opprettet = timestampWithTimeZone("oppgave_opprettet").nullable()
 
     val personident = text("personident").nullable()
+    val aktoer_id = text("aktoer_id").nullable()
     val tildelt_enhetsnr = text("tildelt_enhetsnr").nullable()
     val journalpost_id = text("journalpost_id").nullable()
     val behandles_av_applikasjon = text("behandles_av_applikasjon").nullable()

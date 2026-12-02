@@ -13,7 +13,7 @@ class OppgaveLocalClient : OppgaveClient {
     }
 
     override suspend fun getOppgave(
-        personident: String?,
+        aktoerId: String,
         tema: String,
         journalpostId: String?,
         oppgavetype: String,

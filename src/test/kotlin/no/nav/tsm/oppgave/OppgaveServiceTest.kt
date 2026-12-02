@@ -15,6 +15,8 @@ import no.nav.tsm.core.model.TsmOppgaveType
 import no.nav.tsm.oppgave.client.OppgaveClient
 import no.nav.tsm.oppgave.client.model.OppgaveClientErrors
 import no.nav.tsm.oppgave.client.model.OppgaveResponse
+import no.nav.tsm.pdl.PdlArrowed
+import no.nav.tsm.pdl.PdlClient
 import no.nav.tsm.saf.client.SafClient
 import no.nav.tsm.saf.client.model.Journalpost
 import no.nav.tsm.saf.client.model.SafErrors
@@ -30,10 +32,11 @@ class OppgaveServiceTest : WithPostgresql() {
 
     val oppgaveClient = mockk<OppgaveClient>()
     val safClient = mockk<SafClient>()
+    val pdlClient = mockk<PdlArrowed>()
     val oppgaveRepository = OppgaveRepository()
     val createOppgaveRepository = CreateOppgaveRepository()
     val oppgaveService =
-        OppgaveService(oppgaveClient, safClient, oppgaveRepository, createOppgaveRepository)
+        OppgaveService(oppgaveClient, safClient, pdlClient, oppgaveRepository, createOppgaveRepository)
 
     @Test
     fun `should save BEHANDLINGSDAGER oppgave`() = runTest {
@@ -151,6 +154,7 @@ class OppgaveServiceTest : WithPostgresql() {
 }
 
 val IDENT = "11111111111"
+val AKTOERID = "22222222222"
 val JOURNALPOSTID = "123456"
 
 val behandlingsdagerOppgave =
@@ -160,6 +164,7 @@ val behandlingsdagerOppgave =
         aktivDato = LocalDate.now(),
         fristFerdigstillelse = LocalDate.now().plusDays(3),
         personident = IDENT,
+        aktoerId = AKTOERID
     )
 
 val utenlandskOppgave =

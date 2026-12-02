@@ -9,7 +9,7 @@ sealed interface OppgaveClient {
     suspend fun getOppgaver(ident: String): Either<OppgaveClientErrors, List<OppgaveResponse>>
 
     suspend fun getOppgave(
-        personident: String?,
+        aktoerId: String,
         tema: String,
         journalpostId: String?,
         oppgavetype: String,

@@ -88,7 +88,7 @@ class OppgaveCloudClient(
 
     @WithSpan
     override suspend fun getOppgave(
-        personident: String?,
+        aktoerId: String,
         tema: String,
         journalpostId: String?,
         oppgavetype: String,
@@ -100,11 +100,7 @@ class OppgaveCloudClient(
             httpClient.get("${environment.external().oppgaveApi.url}/api/v1/oppgaver") {
                 header("Authorization", "Bearer $accessToken")
                 header("X-Correlation-ID", sykmeldingId)
-                parameter(
-                    "aktoerId",
-                    personident,
-                ) // TODO: Kan vi ha personident i URL her? TRENGER vi den? TODO: Hent aktørId fra
-                // PDL cache og sett på sealed interface
+                parameter("aktoerId", aktoerId)
                 parameter("tema", tema)
                 parameter("oppgavetype", oppgavetype)
                 parameter("journalpostId", journalpostId)

@@ -20,6 +20,7 @@ fun createIntegrationEnvironment(postgres: PostgreSQLContainer) =
             ExternalApi(
                 oppgaveApi = ExternalApiConfig(url = "http://localhost"),
                 safApi = ExternalApiConfig(url = "http://localhost"),
+                tsmPdlCache = ExternalApiConfig(url = "http://localhost"),
             )
         },
     )
