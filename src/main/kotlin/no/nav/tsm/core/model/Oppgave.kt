@@ -1,6 +1,5 @@
 package no.nav.tsm.core.model
 
-import com.fasterxml.jackson.annotation.JsonProperty
 import java.time.LocalDate
 
 enum class TsmOppgaveType {
@@ -51,7 +50,7 @@ enum class OppgaveFelles(
 }
 
 sealed interface Oppgave {
-    @get:JsonProperty(access = JsonProperty.Access.READ_ONLY) val type: TsmOppgaveType
+    val type: TsmOppgaveType
     val oppgaveFelles: OppgaveFelles
     val sykmeldingId: String
     val beskrivelse: String?

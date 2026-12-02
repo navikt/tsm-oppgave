@@ -1,11 +1,8 @@
 package no.nav.tsm.oppgave
 
 import java.sql.SQLException
-import java.time.LocalDateTime
+import java.time.OffsetDateTime
 import java.util.UUID
-import kotlinx.datetime.toJavaLocalDate
-import kotlinx.datetime.toKotlinLocalDate
-import kotlinx.datetime.toKotlinLocalDateTime
 import no.nav.tsm.core.db.OppgaveTable
 import no.nav.tsm.core.db.dbQuery
 import no.nav.tsm.core.model.Oppgave
@@ -63,11 +60,11 @@ class OppgaveRepository {
                             is Oppgave.Fordeling -> oppgave.behandlingstype
                             else -> null
                         }
-                    it[aktiv_dato] = oppgave.aktivDato.toKotlinLocalDate()
-                    it[frist_ferdigstillelse] = oppgave.fristFerdigstillelse?.toKotlinLocalDate()
+                    it[aktiv_dato] = oppgave.aktivDato
+                    it[frist_ferdigstillelse] = oppgave.fristFerdigstillelse
                     it[prioritet] = oppgave.oppgaveFelles.prioritet.name
                     it[sykmeldingId] = oppgave.sykmeldingId
-                    it[created] = LocalDateTime.now().toKotlinLocalDateTime()
+                    it[created] = OffsetDateTime.now()
                     it[oppgave_opprettet] = null
                     it[oppgave_id] = null
                     it[tsm_oppgavetype] = oppgave.type.name
@@ -85,11 +82,11 @@ class OppgaveRepository {
     suspend fun updateCreatedOppgave(
         id: UUID,
         oppgaveId: String,
-        opprettetTidspunkt: LocalDateTime,
+        opprettetTidspunkt: OffsetDateTime,
     ) = dbQuery {
         OppgaveTable.updateReturning(where = { OppgaveTable.id eq id }) {
                 it[oppgave_id] = oppgaveId
-                it[oppgave_opprettet] = opprettetTidspunkt.toKotlinLocalDateTime()
+                it[oppgave_opprettet] = opprettetTidspunkt
             }
             .first()
             .toOppgave()
@@ -115,8 +112,8 @@ class OppgaveRepository {
         val sykmeldingId = this[OppgaveTable.sykmeldingId]
         val beskrivelse = this[OppgaveTable.beskrivelse]
         val oppgaveId = this[OppgaveTable.oppgave_id]
-        val aktivDato = this[OppgaveTable.aktiv_dato].toJavaLocalDate()
-        val fristFerdigstillelse = this[OppgaveTable.frist_ferdigstillelse]?.toJavaLocalDate()
+        val aktivDato = this[OppgaveTable.aktiv_dato]
+        val fristFerdigstillelse = this[OppgaveTable.frist_ferdigstillelse]
         val journalpostId = this[OppgaveTable.journalpost_id]
         return when (type) {
             TsmOppgaveType.UTENLANDSK ->
@@ -199,7 +196,7 @@ class OppgaveRepository {
     }
 }
 
-// TODO: Snakk med Kalrdreas
+// TODO test
 private const val UNIQUE_VIOLATION_SQL_STATE = "23505"
 private const val OPPGAVE_DUPLICATE_CONSTRAINT = "oppgave_dedup_unique"
 

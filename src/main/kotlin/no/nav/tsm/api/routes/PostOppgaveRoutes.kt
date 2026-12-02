@@ -7,7 +7,6 @@ import io.ktor.server.routing.Route
 import io.ktor.server.routing.post
 import no.nav.tsm.api.model.OpprettOppgavePayload
 import no.nav.tsm.api.model.toOppgave
-import no.nav.tsm.core.model.TsmOppgaveType
 import no.nav.tsm.ktor.logger
 import no.nav.tsm.oppgave.OppgaveService
 import no.nav.tsm.oppgave.OppgaveServiceErrors
@@ -18,7 +17,7 @@ fun Route.postOppgaveRoutes(oppgaveService: OppgaveService) {
         logger.info("Routing POST /api/oppgave")
         val oppgaveRequest: OpprettOppgavePayload = call.receive()
 
-        val oppgave = oppgaveRequest.toOppgave(TsmOppgaveType.valueOf(oppgaveRequest.type))
+        val oppgave = oppgaveRequest.toOppgave()
         oppgaveService
             .storeOppgave(oppgave)
             .fold(
