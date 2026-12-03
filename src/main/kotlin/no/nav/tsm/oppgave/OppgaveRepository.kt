@@ -7,8 +7,6 @@ import no.nav.tsm.core.db.OppgaveTable
 import no.nav.tsm.core.db.dbQuery
 import no.nav.tsm.core.model.Oppgave
 import no.nav.tsm.core.model.TsmOppgaveType
-import no.nav.tsm.pdl.Person
-import no.nav.tsm.pdl.getAktorId
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.jdbc.insertReturning

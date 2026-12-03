@@ -2,8 +2,6 @@ package no.nav.tsm.pdl
 
 import arrow.core.Either
 import arrow.core.raise.either
-import no.nav.tsm.pdl.PdlClient
-import no.nav.tsm.pdl.Person
 
 class PdlArrowed(private val pdlClient: PdlClient) {
     enum class PdlErrors {

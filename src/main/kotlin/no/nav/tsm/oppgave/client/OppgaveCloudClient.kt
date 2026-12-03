@@ -54,8 +54,8 @@ class OppgaveCloudClient(
             }
 
         if (!response.status.isSuccess()) {
-            logger.error("oppgave-api responded with status ${response.status}")
-            teamlogger.error("oppgave-api error response: ${response.bodyAsText()}")
+            logger.error("Oppgave-api responded with status ${response.status}")
+            teamlogger.error("Oppgave-api error response: ${response.bodyAsText()}")
         }
 
         return when {
@@ -112,8 +112,8 @@ class OppgaveCloudClient(
             }
 
         if (!response.status.isSuccess()) {
-            logger.error("oppgave-api responded with status ${response.status}")
-            teamlogger.error("oppgave-api error response: ${response.bodyAsText()}")
+            logger.error("Oppgave-api responded with status ${response.status}")
+            teamlogger.error("Oppgave-api error response: ${response.bodyAsText()}")
         }
 
         return when {
@@ -161,8 +161,8 @@ class OppgaveCloudClient(
             }
 
         if (!response.status.isSuccess()) {
-            logger.error("oppgave-api responded with status ${response.status}")
-            teamlogger.error("oppgave-api error response: ${response.bodyAsText()}")
+            logger.error("Oppgave-api responded with status ${response.status}")
+            teamlogger.error("Oppgave-api error response: ${response.bodyAsText()}")
         }
 
         return when {

@@ -70,8 +70,6 @@ class CreateOppgaveRepository {
         }
     }
 
-    // TODO: lage en funksjon for sett status til completed
-
     @WithSpan
     suspend fun resetHangingJobs(timestamp: OffsetDateTime): Int {
         return dbQuery {

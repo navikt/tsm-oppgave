@@ -11,7 +11,11 @@ class RuntimeConfig(val cluster: RuntimeCluster, val name: String)
 
 class PostgresConfig(val jdbc: String, val migrationJdbc: String)
 
-class ExternalApi(val oppgaveApi: ExternalApiConfig, val safApi: ExternalApiConfig, val tsmPdlCache: ExternalApiConfig)
+class ExternalApi(
+    val oppgaveApi: ExternalApiConfig,
+    val safApi: ExternalApiConfig,
+    val tsmPdlCache: ExternalApiConfig,
+)
 
 class ExternalApiConfig(val url: String)
 
@@ -50,8 +54,10 @@ fun initializeEnvironment(config: ApplicationConfig): Environment {
             ExternalApi(
                 oppgaveApi =
                     ExternalApiConfig(url = config.property("external.oppgaveApi.url").getString()),
-                safApi = ExternalApiConfig(url = config.property("external.safApi.url").getString()),
-                tsmPdlCache = ExternalApiConfig(url = config.property("external.tsmPdlCache.url").getString())
+                safApi =
+                    ExternalApiConfig(url = config.property("external.safApi.url").getString()),
+                tsmPdlCache =
+                    ExternalApiConfig(url = config.property("external.tsmPdlCache.url").getString()),
             )
         },
     )

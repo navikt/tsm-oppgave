@@ -20,7 +20,6 @@ data class OpprettOppgaveRequest(
     val tema: String = "SYM"
 }
 
-// TODO: test denne
 fun Oppgave.toOpprettOppgaveRequest(): OpprettOppgaveRequest {
     when (this) {
         is Oppgave.Behandlingsdager ->
@@ -37,54 +36,89 @@ fun Oppgave.toOpprettOppgaveRequest(): OpprettOppgaveRequest {
                 oppgavetype = oppgaveFelles.oppgaveType.name,
                 prioritet = oppgaveFelles.prioritet.name,
             )
-        is Oppgave.Fordeling -> TODO()
-        is Oppgave.Infotrygd -> TODO()
-        is Oppgave.Nasjonal -> TODO()
-        is Oppgave.Oppfolging -> TODO()
-        is Oppgave.Tilbakedatering -> TODO()
-        is Oppgave.Utenlandsk -> TODO()
+        is Oppgave.Fordeling ->
+            return OpprettOppgaveRequest(
+                personident = null,
+                tildeltEnhetsnr = null,
+                journalpostId = null,
+                beskrivelse = beskrivelse,
+                behandlingstype = behandlingstype,
+                behandlingstema = null,
+                behandlesAvApplikasjon = oppgaveFelles.behandlesAvApplikasjon.name,
+                aktivDato = aktivDato,
+                fristFerdigstillelse = fristFerdigstillelse,
+                oppgavetype = oppgaveFelles.oppgaveType.name,
+                prioritet = oppgaveFelles.prioritet.name,
+            )
+        is Oppgave.Infotrygd ->
+            return OpprettOppgaveRequest(
+                personident = personident,
+                tildeltEnhetsnr = null,
+                journalpostId = journalpostId,
+                beskrivelse = beskrivelse,
+                behandlingstype = null,
+                behandlingstema = null,
+                behandlesAvApplikasjon = oppgaveFelles.behandlesAvApplikasjon.name,
+                aktivDato = aktivDato,
+                fristFerdigstillelse = fristFerdigstillelse,
+                oppgavetype = oppgaveFelles.oppgaveType.name,
+                prioritet = oppgaveFelles.prioritet.name,
+            )
+        is Oppgave.Nasjonal ->
+            return OpprettOppgaveRequest(
+                personident = personident,
+                tildeltEnhetsnr = null,
+                journalpostId = journalpostId,
+                beskrivelse = beskrivelse,
+                behandlingstype = null,
+                behandlingstema = null,
+                behandlesAvApplikasjon = oppgaveFelles.behandlesAvApplikasjon.name,
+                aktivDato = aktivDato,
+                fristFerdigstillelse = fristFerdigstillelse,
+                oppgavetype = oppgaveFelles.oppgaveType.name,
+                prioritet = oppgaveFelles.prioritet.name,
+            )
+        is Oppgave.Oppfolging ->
+            return OpprettOppgaveRequest(
+                personident = personident,
+                tildeltEnhetsnr = tildeltEnhetsnr,
+                journalpostId = journalpostId,
+                beskrivelse = beskrivelse,
+                behandlingstype = null,
+                behandlingstema = null,
+                behandlesAvApplikasjon = oppgaveFelles.behandlesAvApplikasjon.name,
+                aktivDato = aktivDato,
+                fristFerdigstillelse = fristFerdigstillelse,
+                oppgavetype = oppgaveFelles.oppgaveType.name,
+                prioritet = oppgaveFelles.prioritet.name,
+            )
+        is Oppgave.Tilbakedatering ->
+            return OpprettOppgaveRequest(
+                personident = personident,
+                tildeltEnhetsnr = null,
+                journalpostId = null,
+                beskrivelse = beskrivelse,
+                behandlingstype = behandlingsType,
+                behandlingstema = null,
+                behandlesAvApplikasjon = oppgaveFelles.behandlesAvApplikasjon.name,
+                aktivDato = aktivDato,
+                fristFerdigstillelse = fristFerdigstillelse,
+                oppgavetype = oppgaveFelles.oppgaveType.name,
+                prioritet = oppgaveFelles.prioritet.name,
+            )
+        is Oppgave.Utenlandsk ->
+            return OpprettOppgaveRequest(
+                personident = personident,
+                tildeltEnhetsnr = tildeltEnhetsnr,
+                journalpostId = null,
+                beskrivelse = beskrivelse,
+                behandlingstype = behandlingstype,
+                behandlingstema = null,
+                behandlesAvApplikasjon = oppgaveFelles.behandlesAvApplikasjon.name,
+                aktivDato = aktivDato,
+                fristFerdigstillelse = fristFerdigstillelse,
+                oppgavetype = oppgaveFelles.oppgaveType.name,
+                prioritet = oppgaveFelles.prioritet.name,
+            )
     }
-
-    /*
-    return OpprettOppgaveRequest(
-        personident =
-            when (this) {
-                is Oppgave.Nasjonal -> personident
-                is Oppgave.Oppfolging -> personident
-                is Oppgave.Infotrygd -> personident
-                is Oppgave.Utenlandsk -> personident
-                is Oppgave.Tilbakedatering -> personident
-                else -> null
-            },
-        tildeltEnhetsnr =
-            when (this) {
-                is Oppgave.Utenlandsk -> tildeltEnhetsnr
-                is Oppgave.Oppfolging -> tildeltEnhetsnr
-                else -> null
-            },
-        journalpostId =
-            when (this) {
-                is Oppgave.Nasjonal -> journalpostId
-                is Oppgave.Oppfolging -> journalpostId
-                is Oppgave.Infotrygd -> journalpostId
-                else -> null
-            },
-        beskrivelse = beskrivelse,
-        behandlingstype =
-            when (this) {
-                is Oppgave.Utenlandsk -> behandlingstype
-                is Oppgave.Tilbakedatering -> behandlingsType
-                is Oppgave.Fordeling -> behandlingstype
-                else -> null
-            },
-        behandlingstema =
-            when (this) {
-                else -> null
-            },
-        behandlesAvApplikasjon = oppgaveFelles.behandlesAvApplikasjon.name,
-        aktivDato = aktivDato,
-        fristFerdigstillelse = fristFerdigstillelse,
-        oppgavetype = oppgaveFelles.oppgaveType.name,
-        prioritet = oppgaveFelles.prioritet.name,
-    )*/
 }

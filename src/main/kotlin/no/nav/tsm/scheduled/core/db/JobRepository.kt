@@ -26,11 +26,7 @@ class JobRepository {
                 Job(
                     jobName = JobName.valueOf(it[JobTable.name]),
                     desiredState = JobStatus.valueOf(it[JobTable.desiredState]),
-                    updatedAt =
-                        OffsetDateTime.ofInstant(
-                            it[JobTable.updatedAt],
-                            ZoneOffset.UTC,
-                        ), // TODO: ta en prat om OffsetDateTime valg
+                    updatedAt = OffsetDateTime.ofInstant(it[JobTable.updatedAt], ZoneOffset.UTC),
                     updatedBy = it[JobTable.updatedBy],
                 )
             }

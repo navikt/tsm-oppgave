@@ -19,17 +19,19 @@ class ToOppgaveTest {
     val AKTOERID = "22222222222"
     val SYKMELDING_ID = "SYKMELDING_ID"
 
-    val person = Person(
-        navn = SimpleNavn("Test", null,"Testesen"),
-        foedselsdato = LocalDate.now(),
-        identer = listOf(
-            Ident(IDENT, IdentGruppe.FOLKEREGISTERIDENT, false),
-            Ident(AKTOERID, IdentGruppe.AKTORID, false),
-        ),
-        falskIdent = false,
-        doed = false,
-        doedsdato = null
-    )
+    val person =
+        Person(
+            navn = SimpleNavn("Test", null, "Testesen"),
+            foedselsdato = LocalDate.now(),
+            identer =
+                listOf(
+                    Ident(IDENT, IdentGruppe.FOLKEREGISTERIDENT, false),
+                    Ident(AKTOERID, IdentGruppe.AKTORID, false),
+                ),
+            falskIdent = false,
+            doed = false,
+            doedsdato = null,
+        )
 
     @Test
     fun `map Utenlandsk request to Oppgave`() = runTest {

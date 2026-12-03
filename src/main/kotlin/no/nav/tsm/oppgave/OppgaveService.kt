@@ -5,10 +5,10 @@ import arrow.core.getOrElse
 import arrow.core.left
 import arrow.core.right
 import io.opentelemetry.instrumentation.annotations.WithSpan
-import no.nav.tsm.api.model.OpprettOppgavePayload
 import java.sql.SQLException
 import java.time.OffsetDateTime
 import java.util.UUID
+import no.nav.tsm.api.model.OpprettOppgavePayload
 import no.nav.tsm.core.db.dbQuery
 import no.nav.tsm.core.model.Oppgave
 import no.nav.tsm.core.model.TsmOppgaveType
@@ -19,9 +19,7 @@ import no.nav.tsm.oppgave.client.model.OppgaveClientErrors
 import no.nav.tsm.oppgave.client.model.OppgaveResponse
 import no.nav.tsm.oppgave.client.model.toOpprettOppgaveRequest
 import no.nav.tsm.pdl.PdlArrowed
-import no.nav.tsm.pdl.PdlClient
 import no.nav.tsm.pdl.Person
-import no.nav.tsm.pdl.getAktorId
 import no.nav.tsm.saf.client.SafClient
 import no.nav.tsm.saf.client.model.SafErrors
 import no.nav.tsm.scheduled.oppgave.db.CreateOppgaveRepository
@@ -51,21 +49,32 @@ class OppgaveService(
     }
 
     @WithSpan
-    suspend fun verifyPerson(oppgaveRequest: OpprettOppgavePayload): Either<OppgaveServiceErrors, Person?> {
+    suspend fun verifyPerson(
+        oppgaveRequest: OpprettOppgavePayload
+    ): Either<OppgaveServiceErrors, Person?> {
         if (oppgaveRequest.type == TsmOppgaveType.FORDELING) {
             return null.right()
         }
         val ident = oppgaveRequest.personident ?: return OppgaveServiceErrors.NotSupported.left()
 
-        return pdlClient.getPerson(ident).getOrElse { error ->
-            if (error == PdlArrowed.PdlErrors.NotFound) {
-                logger.error("Person for sykemdlingId ${oppgaveRequest.sykmeldingId} finnes ikke i PDL, se teamlogs")
-                teamlogger.error("Person med ident ${ident} for sykemdlingId ${oppgaveRequest.sykmeldingId} finnes ikke i PDL")
-                return OppgaveServiceErrors.NotFound.left()
+        return pdlClient
+            .getPerson(ident)
+            .getOrElse { error ->
+                if (error == PdlArrowed.PdlErrors.NotFound) {
+                    logger.error(
+                        "Person for sykemdlingId ${oppgaveRequest.sykmeldingId} does not exist in PDL. Check teamlogs for more information."
+                    )
+                    teamlogger.error(
+                        "Person with ident ${ident} for sykemdlingId ${oppgaveRequest.sykmeldingId} does not exist in PDL"
+                    )
+                    return OppgaveServiceErrors.NotFound.left()
+                }
+                logger.error(
+                    "Unhandled error from tsm-pdl-cache for sykmeldingId: ${oppgaveRequest.sykmeldingId}"
+                )
+                return OppgaveServiceErrors.Error.left()
             }
-            logger.error("Unhandled error from tsm-pdl-cache for sykmeldingId: ${oppgaveRequest.sykmeldingId}")
-            return OppgaveServiceErrors.Error.left()
-        }.right()
+            .right()
     }
 
     @WithSpan
@@ -84,7 +93,7 @@ class OppgaveService(
         } catch (e: SQLException) {
             if (e.isDuplicateOppgave()) {
                 logger.warn(
-                    "Oppgave for sykmeldingId ${oppgave.sykmeldingId} og oppgavetype ${oppgave.oppgaveFelles.oppgaveType} finnes allerede i databasen"
+                    "Oppgave for sykmeldingId ${oppgave.sykmeldingId} and oppgavetype ${oppgave.oppgaveFelles.oppgaveType} already exists in the database. Will not save duplicate oppgave."
                 )
                 return OppgaveServiceErrors.Duplicate.left()
             }
@@ -100,13 +109,13 @@ class OppgaveService(
     suspend fun createOppgave(id: UUID): Either<OppgaveServiceErrors, Oppgave> {
         val oppgave = oppgaveRepository.byId(id)
         if (oppgave == null) {
-            logger.warn("Oppgave med id $id ikke funnet")
+            logger.warn("Oppgave with id $id not found")
             return OppgaveServiceErrors.NotFound.left()
         }
-        logger.info("found oppggave with sykmeldingId: ${oppgave.sykmeldingId}")
+        logger.info("Found oppgave with sykmeldingId: ${oppgave.sykmeldingId}")
 
         if (oppgave !is Oppgave.Behandlingsdager) {
-            logger.info("Oppgave med id $id er ikke av typen BEHANDLINGSDAGER")
+            logger.info("Oppgave with id $id is not of type BEHANDLINGSDAGER")
             return OppgaveServiceErrors.NotSupported.left()
         }
 
@@ -126,7 +135,9 @@ class OppgaveService(
     private suspend fun createInOppgaveApiAndUpdate(
         id: UUID
     ): Either<OppgaveServiceErrors, Oppgave> {
-        val oppgave = checkNotNull(oppgaveRepository.byId(id)) { OppgaveServiceErrors.NotFound } as Oppgave.Behandlingsdager
+        val oppgave =
+            checkNotNull(oppgaveRepository.byId(id)) { OppgaveServiceErrors.NotFound }
+                as Oppgave.Behandlingsdager
         val opprettOppgaveRequest = oppgave.toOpprettOppgaveRequest()
 
         val existingOppgave =
@@ -143,7 +154,7 @@ class OppgaveService(
                         OppgaveClientErrors.NotFound -> null
                         else -> {
                             logger.error(
-                                "Feil ved henting av oppgave for sykmeldingId ${oppgave.sykmeldingId}. Fikk feil: $error"
+                                "Error when trying to check for existing oppgave with sykmeldingId ${oppgave.sykmeldingId}. Got error: $error"
                             )
                             return OppgaveServiceErrors.Error.left()
                         }
@@ -166,7 +177,7 @@ class OppgaveService(
                 .createOppgave(oppgave = opprettOppgaveRequest, oppgave.sykmeldingId)
                 .getOrElse { error ->
                     logger.error(
-                        "Feil ved oppretting av oppgave for sykmeldingId ${oppgave.sykmeldingId}. Fikk feil: $error"
+                        "Error when creating oppgave for sykmeldingId ${oppgave.sykmeldingId}. Got error: $error"
                     )
                     return OppgaveServiceErrors.Error.left()
                 }
@@ -186,7 +197,7 @@ class OppgaveService(
     ): Either<OppgaveServiceErrors, Oppgave> {
         if (opprettetTidspunkt == null) {
             logger.warn(
-                "Oppgave ${id} er opprettet, men mangler opprettetTidspunkt. Bruker currentTime for opprettetTidspunkt"
+                "Oppgave ${id} was created in oppgave-api but did not return a created timestamp. Will use current time as opprettetTidspunkt"
             )
         }
         val oppgave =
@@ -195,7 +206,7 @@ class OppgaveService(
                 oppgaveId = oppgaveId,
                 opprettetTidspunkt ?: OffsetDateTime.now(),
             )
-        logger.info("created oppgave ok for sykmeldingId: ${oppgave.sykmeldingId}")
+        logger.info("Created oppgave ok for sykmeldingId: ${oppgave.sykmeldingId}")
         return oppgave.right()
     }
 
@@ -213,13 +224,13 @@ class OppgaveService(
             safClient.getJournalpost(sykmeldingId).getOrElse { error ->
                 when (error) {
                     SafErrors.NOT_FOUND -> {
-                        logger.info("Journalpost for sykmeldingId ${sykmeldingId} ikke funnet")
+                        logger.info("Journalpost for sykmeldingId ${sykmeldingId} not found in SAF")
                         return OppgaveServiceErrors.NotFound.left()
                     }
 
                     else -> {
                         logger.error(
-                            "Feil ved henting av journalpost for sykmeldingId ${sykmeldingId}. Fikk feil: $error"
+                            "Error when fetching journalpost for sykmeldingId ${sykmeldingId}. Got error: $error"
                         )
                         return OppgaveServiceErrors.Error.left()
                     }
@@ -228,11 +239,11 @@ class OppgaveService(
 
         val updated = oppgaveRepository.updateJournalpostId(id, journalpost.journalpostId)
         if (!updated) {
-            logger.error("Oppgave med id $id ikke funnet for oppdatering av journalpostId")
+            logger.error("Oppgave with id $id not found for updating journalpostId")
             return OppgaveServiceErrors.Error.left()
         }
         logger.info(
-            "updated journalpost for oppgave with id $id and journalpostId: ${journalpost.journalpostId}"
+            "Updated journalpost for oppgave with id $id and journalpostId: ${journalpost.journalpostId}"
         )
         return Unit.right()
     }

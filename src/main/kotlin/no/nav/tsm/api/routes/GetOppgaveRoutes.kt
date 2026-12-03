@@ -17,14 +17,17 @@ fun Route.getOppgaveRoutes(oppgaveService: OppgaveService) {
         log.info("Henter oppgaver")
         val ident =
             call.request.headers["ident"]
-                ?: return@get call.respond(HttpStatusCode.BadRequest, "Mangler ident-header")
+                ?: return@get call.respond(HttpStatusCode.BadRequest, "Missing ident-header")
         either { oppgaveService.getOppgaver(ident).bind() }
             .fold(
                 ifLeft = { error ->
                     when {
                         error == OppgaveClientErrors.NotFound -> {
-                            log.info("Fant ikke oppgave for ident")
-                            call.respond(message = "not Fund", status = HttpStatusCode.NotFound)
+                            log.info("Did not find oppgave for ident")
+                            call.respond(
+                                status = HttpStatusCode.NotFound,
+                                message = "Did not find oppgave for ident",
+                            )
                         }
 
                         else -> {
@@ -32,8 +35,8 @@ fun Route.getOppgaveRoutes(oppgaveService: OppgaveService) {
                                 "Something went wrong when fetching oppgaver. Got error $error"
                             )
                             call.respond(
-                                message = "Internal Server Error",
                                 status = HttpStatusCode.InternalServerError,
+                                message = "Internal Server Error",
                             )
                         }
                     }
