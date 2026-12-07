@@ -9,7 +9,7 @@ import org.jetbrains.exposed.v1.jdbc.Database
 fun Application.configureDatabase() {
     val env: Environment by dependencies
 
-    migrate(env.postgres.migrationJdbc, false)
+    migrate(env.postgres.migrationJdbc, true)
 
     Database.connect(url = env.postgres.jdbc)
 }
